@@ -28,31 +28,29 @@ Guest academic data is stored in this browser only. It does not sync automatical
 
 ### Account and AI services
 
-1. Install the existing Node dependencies from the repository root with `npm install`.
-2. Copy `.env.example` to `.env` and set the server values described below. Keep `.env` private and out of version control.
-3. Set `APP_BASE_URL=http://localhost:3000` for local development.
-4. For account registration and password recovery, set `RESEND_API_KEY` and `EMAIL_FROM` to a Resend API key and verified sender.
-5. For Pulse AI, set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`).
-6. Run `npm start` from the repository root and open `http://localhost:3000`.
+The backend is **not included in this checkout**: there is no `package.json`, Node server entry point, `.env.example`, or server data directory. Consequently, `npm install` and `npm start` cannot be run from this folder, and the account and AI endpoints are unavailable unless you pair this frontend with a separately deployed compatible backend.
 
-Without the Resend configuration, the server reports that email delivery is unavailable. It does not pretend to send verification or password recovery email. Without `GEMINI_API_KEY`, AI requests return a service error rather than simulated answers.
+The frontend expects same-origin API routes under `/api`:
 
-## Account service and data
+- Account: `/api/auth/register`, `/login`, `/logout`, `/me`, `/forgot-password`, `/reset-password`, `/verify-email`, and `/resend-verification`.
+- Pulse AI: `/api/ai/chat`, `/upload`, and `/generate`.
 
-The Express account service currently stores account records in `data/focuspulse-auth.json`, which is ignored by Git. Passwords use Node’s scrypt hashing. Verification and reset tokens are stored as hashes and expire after 30 minutes. Sessions use HttpOnly, SameSite cookies and in-memory session state; restarting the server revokes sessions.
+When you have the matching backend, configure it outside the frontend with `APP_BASE_URL=http://localhost:3000`, a Resend `RESEND_API_KEY` and verified `EMAIL_FROM` for email flows, and `GEMINI_API_KEY` (optionally `GEMINI_MODEL`) for AI. Keep these values in the backend environment, never in browser code. Serve or proxy the frontend and API on the same origin, or add an explicit frontend API base URL before using a separate origin.
 
-This is a single-instance development implementation, not a production database or shared session store. Production deployment needs a managed database, shared session storage, HTTPS, a verified email domain, backups, monitoring, and a security review.
+The frontend can also use its local demo account fallback when the account API is unavailable. That local account is stored only in this browser; it does not send verification email, sync data, or substitute for production authentication. Password recovery and email verification require the real backend and do not report success when it is unavailable.
 
-Academic records remain in browser `localStorage`, including for registered users. Guest-to-account sign-in preserves local records on the same device, but the application does not sync academic data to the account server. Study groups are also local records and do not support cross-device collaboration.
+## Account data and optional Supabase
+
+Academic records remain in browser `localStorage`, including for registered users. Local account registration and sign-in preserve guest-owned records on the same device, but the application does not sync academic data to the account server. Study groups are also local records and do not support cross-device collaboration.
 
 Existing local records are retained. A new workspace starts without fabricated student activity so progress and statistics reflect actual use.
 
-The shipped frontend uses the existing Express account routes; it does not include or load a Supabase client.
+An optional Supabase client and template exist in `js/supabase.js` and `js/config.example.js`, but the inspected HTML pages do not load that client or `config.local.js`; configuring those values alone does not enable Supabase authentication. If you wire it in, use only a publishable/anon key in the browser—never a service-role key. Production account deployment also needs HTTPS, managed persistent storage, backups, monitoring, and a security review.
 
 ## Pulse AI and document support
 
-Pulse AI calls the existing Gemini integration from the server. Keep provider credentials in server environment variables, never in frontend code. Current document extraction supports TXT, Markdown, JSON, and CSV. PDF, DOCX, PPTX, and image extraction are not configured and are reported as unsupported. Uploaded text is held in server memory and is cleared when the server restarts.
+Pulse AI is a frontend integration for the `/api/ai` server routes; the server implementation and Gemini credentials are not present in this checkout. Keep provider credentials in backend environment variables, never in frontend code. The frontend currently accepts TXT, Markdown, PDF, DOCX, JSON, and CSV files, but without the corresponding server parser/provider these requests cannot be verified here. Do not treat a successful local interface interaction as a successful AI response.
 
 ## Deployment
 
-The repository’s GitHub Pages workflow publishes the static frontend. GitHub Pages cannot run this project’s Node APIs. To enable registration, email verification, password recovery, or Pulse AI on a public deployment, deploy the Node server separately and configure its URL, environment variables, HTTPS, and appropriate frontend API routing. The server’s CORS allowlist accepts `https://bavly-creator.github.io` and local `localhost`, `127.0.0.1`, or `::1` origins; update it if you host the frontend elsewhere.
+The repository’s GitHub Pages workflow publishes the static frontend. GitHub Pages cannot run the account or AI APIs. To enable registration, email verification, password recovery, or Pulse AI on a public deployment, obtain/deploy the compatible backend separately and configure its URL, environment variables, HTTPS, and frontend API routing.

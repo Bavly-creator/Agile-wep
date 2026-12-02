@@ -1,11 +1,16 @@
 /**
  * FocusPulse authentication.
  *
- * Login and registration use the Express API when available, with a local
- * demo fallback for offline and Live Server use.
+ * Priority order for login/register:
+ *   1. Supabase Auth — when window.SupabaseAuth is loaded (config.local.js present)
+ *   2. Express /api/auth — when the Node server is running
+ *   3. Local demo fallback — offline / Live Server demo mode
  */
 const Auth = {
   apiBase: '/api/auth',
+
+  /** True when Supabase client is configured and loaded. */
+  get hasSupabase() { return Boolean(window.SupabaseAuth?.supabaseLogin); },
 
   isLoggedIn() { return Boolean(Storage.getCurrentUser()); },
 
@@ -189,12 +194,17 @@ const Auth = {
     const cleanEmail = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return { success: false, message: 'Enter a valid email address.' };
 
-    // Express server
+    // ── 1. Supabase Auth ────────────────────────────────────────────────────
+    if (this.hasSupabase) {
+      return window.SupabaseAuth.supabaseRegister(cleanEmail, password);
+    }
+
+    // ── 2. Express server ───────────────────────────────────────────────────
     const serverResult = await this.request('/register', { method: 'POST', body: JSON.stringify({ email: cleanEmail, password }) });
     if (serverResult.success) return serverResult;
     if (!serverResult.message?.includes('unavailable')) return serverResult;
 
-    // Local demo fallback
+    // ── 3. Local demo fallback ───────────────────────────────────────────────
     const users = Storage.getData(STORAGE_KEYS.USERS, []);
     if (users.some(u => u.email?.toLowerCase() === cleanEmail)) {
       return { success: false, message: 'An account with this email already exists.' };
@@ -235,7 +245,12 @@ const Auth = {
   async login(email, password) {
     const cleanEmail = email.trim().toLowerCase();
 
-    // Express server
+    // ── 1. Supabase Auth (when configured) ──────────────────────────────────
+    if (this.hasSupabase) {
+      return window.SupabaseAuth.supabaseLogin(cleanEmail, password);
+    }
+
+    // ── 2. Express server ───────────────────────────────────────────────────
     const serverResult = await this.request('/login', { method: 'POST', body: JSON.stringify({ email: cleanEmail, password }) });
     if (serverResult.success && serverResult.user) {
       const previous = Storage.getCurrentUser();
@@ -257,7 +272,7 @@ const Auth = {
     }
     if (!serverResult.message?.includes('unavailable')) return serverResult;
 
-    // Local demo fallback
+    // ── 3. Local demo fallback ───────────────────────────────────────────────
     const credentialsReady = await Storage.credentialsReady;
     if (!credentialsReady) {
       return { success: false, message: 'Local credentials could not be migrated securely. Use the account service or continue as a guest.' };
