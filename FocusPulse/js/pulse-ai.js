@@ -315,7 +315,7 @@
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
         </svg>
         <span class="pulse-chat-item-title">${escapeHtml(chat.title)}</span>
-        <button class="pulse-chat-item-delete" title="Delete conversation" data-id="${chat.id}">
+        <button class="pulse-chat-item-delete" title="Delete conversation" data-id="${escapeHtml(chat.id)}">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
         </button>
       `;
@@ -551,9 +551,9 @@
         </div>
         <div class="pulse-doc-meta" style="flex:1; overflow:hidden;">
           <div class="pulse-doc-name" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(doc.title)}</div>
-          <div class="pulse-doc-sub">${doc.slideCount || 6} slides • ${escapeHtml(doc.fileName)}</div>
+          <div class="pulse-doc-sub">${escapeHtml(doc.slideCount || 6)} slides • ${escapeHtml(doc.fileName)}</div>
         </div>
-        <button class="pulse-doc-delete" title="Remove lecture" data-id="${doc.id}" style="background:none; border:none; color:var(--text-muted); cursor:pointer; padding:4px 6px; border-radius:4px;">✕</button>
+        <button class="pulse-doc-delete" title="Remove lecture" data-id="${escapeHtml(doc.id)}" style="background:none; border:none; color:var(--text-muted); cursor:pointer; padding:4px 6px; border-radius:4px;">✕</button>
       `;
       item.addEventListener('click', (e) => {
         if (e.target.closest('.pulse-doc-delete')) return;
@@ -1225,8 +1225,7 @@
   // UTILITY HELPERS
   // -------------------------------------------------------------
   function escapeHtml(str) {
-    if (!str) return '';
-    return str
+    return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')

@@ -53,4 +53,4 @@ Pulse AI calls the existing Gemini integration from the server. Keep provider cr
 
 ## Deployment
 
-The repository’s GitHub Pages workflow publishes the static frontend. GitHub Pages cannot run this project’s Node APIs. To enable registration, email verification, password recovery, or Pulse AI on a public deployment, deploy the Node server separately and configure its URL, environment variables, HTTPS, and appropriate frontend API routing.
+The repository’s GitHub Pages workflow publishes the static frontend. GitHub Pages cannot run this project’s Node APIs. To enable registration, email verification, password recovery, or Pulse AI on a public deployment, deploy the Node server separately and configure its URL, environment variables, HTTPS, and appropriate frontend API routing. The server’s CORS allowlist accepts `https://bavly-creator.github.io` and local `localhost`, `127.0.0.1`, or `::1` origins; update it if you host the frontend elsewhere.

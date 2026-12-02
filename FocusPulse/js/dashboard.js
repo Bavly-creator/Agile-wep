@@ -120,16 +120,16 @@ const Dashboard = {
     listEl.innerHTML = sessions.map(s => {
       const isCompleted = s.status === 'completed';
       const badgeClass = isCompleted ? 'badge-mint' : 'badge-rose';
-      const badgeText = isCompleted ? `${s.durationMinutes} min` : 'Interrupted';
-      const friendlyDate = Utils.formatDateFriendly(s.dateStr);
+      const badgeText = isCompleted ? `${this.escapeText(s.durationMinutes)} min` : 'Interrupted';
+      const friendlyDate = this.escapeText(Utils.formatDateFriendly(s.dateStr));
 
       return `
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border-subtle);">
           <div style="display: flex; align-items: center; gap: 0.75rem;">
             <div style="width: 10px; height: 10px; border-radius: 50%; background-color: ${isCompleted ? 'var(--accent-mint)' : 'var(--accent-rose)'};"></div>
             <div>
-              <div style="font-weight: 600; font-size: 0.92rem;">${s.courseName || 'General Study'}</div>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">${friendlyDate} • ${s.notes || 'Pomodoro Session'}</div>
+              <div style="font-weight: 600; font-size: 0.92rem;">${this.escapeText(s.courseName || 'General Study')}</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted);">${friendlyDate} • ${this.escapeText(s.notes || 'Pomodoro Session')}</div>
             </div>
           </div>
           <span class="badge ${badgeClass}">${badgeText}</span>
@@ -148,13 +148,16 @@ const Dashboard = {
       return;
     }
 
-    container.innerHTML = courses.map(c => `
-      <div class="course-item-pill">
-        <span class="course-color-dot" style="background-color: ${c.color}"></span>
-        <span style="font-weight: 500;">${c.name}</span>
-        <span style="color: var(--text-muted); font-size: 0.75rem;">(${c.code})</span>
-      </div>
-    `).join('');
+    container.innerHTML = courses.map(c => {
+      const color = typeof c.color === 'string' && /^#[\da-f]{6}$/i.test(c.color) ? c.color : '#244333';
+      return `
+        <div class="course-item-pill">
+          <span class="course-color-dot" style="background-color: ${color}"></span>
+          <span style="font-weight: 500;">${this.escapeText(c.name)}</span>
+          <span style="color: var(--text-muted); font-size: 0.75rem;">(${this.escapeText(c.code)})</span>
+        </div>
+      `;
+    }).join('');
   },
 
   renderAcademicAgenda() {
@@ -190,7 +193,7 @@ const Dashboard = {
     host.innerHTML=`<div class="weekly-review-metric"><strong>${Utils.formatMinutes(minutes)}</strong><span>focus this week</span></div><div class="weekly-review-metric"><strong>${completedTasks}</strong><span>tasks completed</span></div><div class="weekly-review-metric"><strong>${courses}</strong><span>courses studied</span></div><div class="weekly-review-metric"><strong>${missed}</strong><span>past suggested sessions</span></div><p class="weekly-review-next">${next?`Next priority: <strong>${this.escapeText(next.title)}</strong>${next.due?` · due ${new Date(`${next.due}T12:00`).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`:''}.`: 'No open tasks right now.'} Today’s goal: ${goal.completed} of ${goal.target} sessions.</p>`;
   },
 
-  escapeText(value) { const node = document.createElement('span'); node.textContent = String(value || ''); return node.innerHTML; },
+  escapeText(value) { const node = document.createElement('span'); node.textContent = String(value ?? ''); return node.innerHTML; },
 
   // Purple Hub Inspired Ambient Music Player
   initAmbientPlayer() {

@@ -23,8 +23,14 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware
-app.use(cors());
+// CORS only enables browser access from the published frontend and local development.
+const allowedCorsOrigin = origin => origin === 'https://bavly-creator.github.io' ||
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(origin || '');
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, allowedCorsOrigin(origin));
+  }
+}));
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
@@ -75,8 +81,8 @@ async function callGemini(prompt, systemInstruction = '', stream = false) {
   }
   const model = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
   const endpoint = stream
-    ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`
-    : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`
+    : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const contents = [];
   if (systemInstruction) {
@@ -96,7 +102,7 @@ async function callGemini(prompt, systemInstruction = '', stream = false) {
 
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       contents,
       generationConfig: {
