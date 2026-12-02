@@ -3,6 +3,7 @@ node_modules/
 uploads/
 data/focuspulse-auth.json
 data/*.tmp
+FocusPulse/js/config.local.js
 .DS_Store
 
 # Local-only project materials

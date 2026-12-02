@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+
+function localDateKey(value = new Date()) {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function loadFrontendScript(filename, globals) {
+  const scriptPath = path.join(root, 'FocusPulse', 'js', filename);
+  const context = vm.createContext(globals);
+  new vm.Script(readFileSync(scriptPath, 'utf8'), { filename: scriptPath }).runInContext(context);
+  return context;
+}
+
+test('streak calculation counts consecutive qualifying local dates', () => {
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const sessions = [today, yesterday].map(date => ({
+    userId: 'user-1',
+    status: 'completed',
+    dateStr: localDateKey(date)
+  }));
+  const context = loadFrontendScript('streaks.js', {
+    Storage: {
+      getCurrentUser: () => ({ id: 'user-1' }),
+      getData: () => sessions
+    },
+    Goals: { getDailyGoal: () => 1 },
+    STORAGE_KEYS: { SESSIONS: 'sessions' },
+    Utils: { getLocalDateString: localDateKey }
+  });
+
+  const result = vm.runInContext('Streaks.calculate()', context);
+
+  assert.equal(result.currentStreak, 2);
+  assert.equal(result.longestStreak, 2);
+  assert.equal(result.isGoalMetToday, true);
+});
+
+test('weekly group stats use completed member sessions within the current week', () => {
+  const weekDates = ['2026-03-16', '2026-03-17', '2026-03-18'];
+  const group = {
+    id: 'group-1',
+    name: 'Study circle',
+    code: 'FP-1234',
+    weeklyChallengeTarget: 120,
+    members: [
+      { id: 'user-1', name: 'One' },
+      { id: 'user-2', name: 'Two' },
+      { id: 'sim_demo', name: 'Demo member' }
+    ]
+  };
+  const sessions = [
+    { userId: 'user-1', dateStr: weekDates[0], durationMinutes: 45, status: 'completed' },
+    { userId: 'user-1', dateStr: '2026-03-09', durationMinutes: 90, status: 'completed' },
+    { userId: 'user-2', dateStr: weekDates[1], durationMinutes: 30, status: 'completed' },
+    { userId: 'user-2', dateStr: weekDates[2], durationMinutes: 60, status: 'paused' },
+    { userId: 'sim_demo', dateStr: weekDates[2], durationMinutes: 500, status: 'completed' }
+  ];
+  const context = loadFrontendScript('groups.js', {
+    Storage: {
+      getData: key => key === 'groups' ? [group] : sessions
+    },
+    STORAGE_KEYS: { GROUPS: 'groups', SESSIONS: 'sessions' },
+    Utils: { getCurrentWeekDates: () => weekDates }
+  });
+
+  const result = vm.runInContext('Groups.getWeeklyStats("group-1")', context);
+
+  assert.equal(result.totalMinutes, 75);
+  assert.equal(result.targetMinutes, 120);
+  assert.deepEqual(Array.from(result.members, member => [member.id, member.weeklyMinutes]), [
+    ['user-1', 45],
+    ['user-2', 30]
+  ]);
+});
+
+function createPlannerContext({ confirm = true } = {}) {
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const due = new Date(today);
+  due.setDate(due.getDate() + 2);
+  const tasks = [{
+    id: 'task-1',
+    title: 'Read chapter',
+    due: localDateKey(due),
+    estimatedMinutes: 45,
+    priority: 'High',
+    status: 'open'
+  }];
+  const saved = [];
+  let id = 0;
+  const plannerPage = {
+    items: [],
+    key: localDateKey,
+    render() {}
+  };
+  const context = loadFrontendScript('smart-planner.js', {
+    crypto: { randomUUID: () => `generated-${++id}` },
+    document: { getElementById: () => null },
+    PlannerPage: plannerPage,
+    Storage: {
+      getUserItems: key => key === 'tasks' ? tasks : [],
+      saveUserItems: (key, items) => {
+        saved.push({ key, items: JSON.parse(JSON.stringify(items)) });
+        return true;
+      }
+    },
+    STORAGE_KEYS: { TASKS: 'tasks', SESSIONS: 'sessions', EXAMS: 'exams', PLANNER_EVENTS: 'planner' },
+    Courses: { getAll: () => [] },
+    Utils: { confirmDialog: async () => confirm }
+  });
+
+  vm.runInContext(`
+    SmartPlanner.userId = 'user-1';
+    SmartPlanner.availability = {
+      days: [0, 1, 2, 3, 4, 5, 6],
+      startTime: '16:00',
+      endTime: '17:00',
+      maxDailyMinutes: 60,
+      focusMinutes: 30,
+      breakMinutes: 10
+    };
+    SmartPlanner.commitments = [];
+    SmartPlanner.exams = [];
+    SmartPlanner.render = function () {};
+  `, context);
+
+  return { context, plannerPage, saved, dueDate: localDateKey(due) };
+}
+
+test('study-plan generation schedules task work within availability and its deadline', async () => {
+  const { context, plannerPage, saved, dueDate } = createPlannerContext();
+
+  await vm.runInContext('SmartPlanner.generate()', context);
+
+  const generated = plannerPage.items.filter(item => item.autoGenerated);
+  assert.equal(saved.length, 1);
+  assert.equal(generated.reduce((total, item) => total + item.durationMinutes, 0), 45);
+  assert.ok(generated.every(item => item.time >= '16:00' && item.time < '17:00'));
+  assert.ok(generated.every(item => item.date <= dueDate));
+  const slots = new Map();
+  generated.forEach(item => {
+    const start = Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3));
+    const end = start + item.durationMinutes;
+    const existing = slots.get(item.date) || [];
+    assert.ok(existing.every(slot => start >= slot.end || end <= slot.start));
+    existing.push({ start, end });
+    slots.set(item.date, existing);
+  });
+});
+
+test('study-plan cancellation preserves existing suggestions', async () => {
+  const { context, plannerPage, saved } = createPlannerContext({ confirm: false });
+  plannerPage.items = [{
+    id: 'existing',
+    autoGenerated: true,
+    status: 'planned',
+    date: localDateKey()
+  }];
+
+  await vm.runInContext('SmartPlanner.generate()', context);
+
+  assert.equal(saved.length, 0);
+  assert.equal(plannerPage.items[0].id, 'existing');
+});

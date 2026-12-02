@@ -1,8 +1,7 @@
 /**
- * Pulse AI Backend Server - FocusPulse
+ * FocusPulse backend server
  * University Project - Team 7
- * Production-ready Express server supporting Gemini & OpenAI APIs,
- * SSE Streaming, Document Ingestion, and Study Material Generation.
+ * Development Express server with Gemini AI routes and document ingestion.
  */
 
 import express from 'express';

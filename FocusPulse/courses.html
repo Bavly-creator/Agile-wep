@@ -506,13 +506,16 @@
     };
 
     // Delete Course with Confirmation
-    window.deleteCourse = function(id) {
-      if (confirm('Permanently delete this course? Historical focus logs will remain saved in study history.')) {
-        const result = Courses.delete(id);
-        if (result.success) Utils.showToast('Course deleted', 'info');
-        else Utils.showToast(result.message, 'error');
-        renderCourses();
-      }
+    window.deleteCourse = async function(id) {
+      const confirmed = await Utils.confirmDialog(
+        'Permanently delete this course? Historical focus logs will remain saved in study history.',
+        { title: 'Delete course', confirmLabel: 'Delete' }
+      );
+      if (!confirmed) return;
+      const result = Courses.delete(id);
+      if (result.success) Utils.showToast('Course deleted', 'info');
+      else Utils.showToast(result.message, 'error');
+      renderCourses();
     };
 
     // Open Edit Modal

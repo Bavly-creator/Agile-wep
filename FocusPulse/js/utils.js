@@ -245,6 +245,77 @@ const Utils = {
   // --------------------------------------------------------------------------
   // 4. Modal Dialog Helpers
   // --------------------------------------------------------------------------
+  confirmDialogSequence: 0,
+
+  confirmDialog(message, options = {}) {
+    return new Promise(resolve => {
+      const dialog = document.createElement('dialog');
+      const title = document.createElement('h2');
+      const description = document.createElement('p');
+      const actions = document.createElement('div');
+      const cancelButton = document.createElement('button');
+      const confirmButton = document.createElement('button');
+      const sequence = ++this.confirmDialogSequence;
+      const returnFocus = document.activeElement;
+      let resolved = false;
+
+      title.id = `focuspulse-confirm-title-${sequence}`;
+      title.textContent = options.title || 'Please confirm';
+      description.id = `focuspulse-confirm-description-${sequence}`;
+      description.textContent = String(message ?? '');
+      actions.className = 'quick-capture-actions';
+      cancelButton.type = 'button';
+      cancelButton.className = 'sage-btn';
+      cancelButton.textContent = options.cancelLabel || 'Cancel';
+      confirmButton.type = 'button';
+      confirmButton.className = 'sage-btn primary';
+      confirmButton.textContent = options.confirmLabel || 'Continue';
+      dialog.className = 'quick-capture-dialog confirm-dialog';
+      dialog.setAttribute('aria-labelledby', title.id);
+      dialog.setAttribute('aria-describedby', description.id);
+      cancelButton.setAttribute('autofocus', '');
+      actions.append(cancelButton, confirmButton);
+      dialog.append(title, description, actions);
+
+      const finish = confirmed => {
+        if (resolved) return;
+        resolved = true;
+        dialog.remove();
+        if (returnFocus?.isConnected) returnFocus.focus();
+        resolve(confirmed);
+      };
+
+      dialog.addEventListener('close', () => finish(dialog.returnValue === 'confirm'));
+      dialog.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        dialog.close('cancel');
+      });
+      dialog.addEventListener('click', event => {
+        if (event.target === dialog) dialog.close('cancel');
+      });
+      cancelButton.addEventListener('click', () => dialog.close('cancel'));
+      confirmButton.addEventListener('click', () => dialog.close('confirm'));
+
+      if (typeof dialog.showModal !== 'function') {
+        this.showToast('This browser does not support confirmation dialogs. No changes were made.', 'error');
+        finish(false);
+        return;
+      }
+
+      document.body.append(dialog);
+      try {
+        dialog.showModal();
+        cancelButton.focus();
+      } catch (error) {
+        console.error('Could not open confirmation dialog:', error);
+        this.showToast('The confirmation dialog could not be opened. No changes were made.', 'error');
+        finish(false);
+      }
+    });
+  },
+
   openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {

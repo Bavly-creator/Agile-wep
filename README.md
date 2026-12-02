@@ -17,6 +17,16 @@ FocusPulse brings courses, assignments, study planning, focus sessions, notes, a
 - **Personalization:** light and dark themes, responsive layouts, and reduced-motion support.
 - **Pulse AI (optional):** server-backed study help and supported text-document workflows.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/landing.png" alt="FocusPulse landing page in the light theme" width="800">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Empty guest dashboard in the dark theme" width="800">
+</p>
+
 ## Run the application
 
 ### Full application
@@ -37,6 +47,15 @@ npm start
 Open [http://localhost:3000](http://localhost:3000). For development with automatic server restarts, use `npm run dev`.
 
 The server reads `PORT` (default `3000`), `APP_BASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `GEMINI_API_KEY`, and optionally `GEMINI_MODEL`. Email verification and password recovery require a Resend API key and verified sender. Pulse AI requires a Gemini API key. Keep all credentials in the server environment; never put them in frontend files or commit `.env`.
+
+### Automated checks
+
+Run the unit tests and JavaScript lint checks from the repository root:
+
+```powershell
+npm test
+npm run lint
+```
 
 ### Guest mode with VS Code Live Server
 
@@ -77,4 +96,8 @@ The GitHub Pages workflow publishes the static site from the `master` branch. Th
 
 ## Quality status
 
-The frontend has received a broad manual and browser-based audit, including route loading, theme and responsive checks, and representative storage and study workflows. Not every control has been exhaustively tested, and the hosted account and AI integrations require separate backend verification. The repository currently defines `start` and `dev` scripts; it does not define an automated test or lint script.
+The frontend has received a broad manual and browser-based audit, including route loading, theme and responsive checks, and representative storage and study workflows. Automated tests cover streak calculation, weekly group totals, and study-plan generation. Not every control has been exhaustively tested, and the hosted account and AI integrations require separate backend verification.
+
+## License
+
+This project is distributed under the MIT License. See [LICENSE](./LICENSE).

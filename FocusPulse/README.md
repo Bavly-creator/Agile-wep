@@ -47,6 +47,8 @@ Academic records remain in browser `localStorage`, including for registered user
 
 Existing local records are retained. A new workspace starts without fabricated student activity so progress and statistics reflect actual use.
 
+The shipped frontend uses the existing Express account routes; it does not include or load a Supabase client.
+
 ## Pulse AI and document support
 
 Pulse AI calls the existing Gemini integration from the server. Keep provider credentials in server environment variables, never in frontend code. Current document extraction supports TXT, Markdown, JSON, and CSV. PDF, DOCX, PPTX, and image extraction are not configured and are reported as unsupported. Uploaded text is held in server memory and is cleared when the server restarts.

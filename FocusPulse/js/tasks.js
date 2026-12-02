@@ -32,12 +32,12 @@ const TasksPage = {
       this.items = nextItems; form.reset(); this.editingId = null; this.submitButton().textContent = 'Save task'; this.render(); Utils.showToast(existing ? 'Task updated' : 'Task saved', 'success');
     });
     ['taskSearch','taskFilter','taskPriorityFilter'].forEach(id => document.getElementById(id)?.addEventListener('input', () => this.render()));
-    document.getElementById('taskList')?.addEventListener('click', event => {
+    document.getElementById('taskList')?.addEventListener('click', async event => {
       const button = event.target.closest('[data-action]'); if (!button) return;
       const task = this.items.find(item => item.id === button.dataset.id); if (!task) return;
       let nextItems = this.items;
       if (button.dataset.action === 'toggle') { const status = task.status === 'done' ? 'open' : 'done'; nextItems = this.items.map(item => item.id === task.id ? { ...item, status, completedAt: status === 'done' ? new Date().toISOString() : null } : item); }
-      if (button.dataset.action === 'delete') { if (!confirm(`Delete “${task.title}”?`)) return; nextItems = this.items.filter(item => item.id !== task.id); }
+      if (button.dataset.action === 'delete') { if (!await Utils.confirmDialog(`Delete “${task.title}”?`, { title: 'Delete task', confirmLabel: 'Delete' })) return; nextItems = this.items.filter(item => item.id !== task.id); }
       if (button.dataset.action === 'edit') {
         this.editingId = task.id; const form = document.getElementById('taskForm');
         ['title','course','due','priority','estimatedMinutes'].forEach(name => { const input = form.elements.namedItem(name); if (input) input.value = task[name] || (name === 'priority' ? 'Medium' : name === 'estimatedMinutes' ? 45 : ''); });

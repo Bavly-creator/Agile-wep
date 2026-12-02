@@ -29,11 +29,11 @@ const PlannerPage = {
       else if (button.dataset.shift) { const step = Number(button.dataset.shift); if (this.view === 'day') this.cursor.setDate(this.cursor.getDate() + step); else if (this.view === 'week') this.cursor.setDate(this.cursor.getDate() + step * 7); else this.cursor.setMonth(this.cursor.getMonth() + step); }
       this.cursor.setHours(0, 0, 0, 0); this.render();
     });
-    document.getElementById('plannerCalendarList')?.addEventListener('click', event => {
+    document.getElementById('plannerCalendarList')?.addEventListener('click', async event => {
       const button = event.target.closest('[data-action]'); if (!button) return; const entry = this.items.find(item => item.id === button.dataset.id); if (!entry) return;
       if (button.dataset.action === 'start') { const url=new URL('timer.html',location.href);url.searchParams.set('course',entry.courseId||'');url.searchParams.set('objective',entry.objective||entry.title);url.searchParams.set('duration',String(Math.max(5,Math.min(120,Number(entry.durationMinutes)||25))));url.searchParams.set('planned',entry.id);location.href=url.href;return; }
       let nextItems = this.items;
-      if (button.dataset.action === 'delete') { if (!confirm(`Delete “${entry.title}” from your calendar?`)) return; nextItems = this.items.filter(item => item.id !== entry.id); }
+      if (button.dataset.action === 'delete') { if (!await Utils.confirmDialog(`Delete “${entry.title}” from your calendar?`, { title: 'Delete calendar entry', confirmLabel: 'Delete' })) return; nextItems = this.items.filter(item => item.id !== entry.id); }
       else if (button.dataset.action === 'edit') { this.editingId = entry.id; const form = document.getElementById('plannerForm'); ['title','date','time','durationMinutes','type','notes','courseId'].forEach(key => { const field = form.elements.namedItem(key); if (field) field.value = entry[key] || ''; }); form.querySelector('[type="submit"]').textContent = 'Update entry'; form.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       else if (button.dataset.action === 'move') { const date = new Date(`${entry.date}T12:00:00`); date.setDate(date.getDate() + Number(button.dataset.delta)); const movedDate = this.key(date); nextItems = this.items.map(item => item.id === entry.id ? { ...item, date: movedDate, updatedAt: new Date().toISOString() } : item); }
       if (!Storage.saveUserItems(STORAGE_KEYS.PLANNER_EVENTS, nextItems)) { Utils.showToast('Calendar changes could not be saved. Check available browser storage and try again.', 'error'); return; }

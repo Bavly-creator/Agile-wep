@@ -576,8 +576,8 @@
     updateActiveDocDisplay();
   }
 
-  function deleteDocument(docId) {
-    if (!confirm('Remove this lecture from your library?')) return;
+  async function deleteDocument(docId) {
+    if (!await Utils.confirmDialog('Remove this lecture from your library?', { title: 'Remove lecture', confirmLabel: 'Remove' })) return;
     state.documents = state.documents.filter(d => d.id !== docId);
     if (state.activeDocId === docId) {
       state.activeDocId = state.documents[0]?.id || null;
