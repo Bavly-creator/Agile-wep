@@ -139,7 +139,7 @@
             <h1>Welcome, <span id="dashWelcomeName" class="text-gradient">Bavly</span> 👋</h1>
             <div id="dashCurrentDate" class="page-subtitle">Friday, Nov 13, 2026</div>
           </div>
-          <div style="display: flex; gap: 0.75rem;">
+          <div class="dashboard-quick-actions">
             <a href="tasks.html" class="btn btn-secondary">Tasks</a>
             <a href="planner.html" class="btn btn-secondary">Planner</a>
             <a href="notes.html" class="btn btn-secondary">Notes</a>
@@ -156,9 +156,9 @@
             <div class="stat-content">
               <span class="stat-label">Total Focus</span>
               <span id="dashTotalFocusTime" class="stat-value">0 min</span>
-              <span class="stat-delta positive">
+              <span id="dashFocusSubtext" class="stat-delta neutral">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                +50m today
+                0m today
               </span>
             </div>
             <div class="stat-icon-wrapper stat-icon-violet">
@@ -181,7 +181,7 @@
             <div class="stat-content">
               <span class="stat-label">Current Streak (S06)</span>
               <span id="dashCurrentStreak" class="stat-value">0 Days</span>
-              <span class="stat-delta positive">🔥 Milestone ready</span>
+              <span id="dashStreakSubtext" class="stat-delta neutral">Start with one session today</span>
             </div>
             <div class="stat-icon-wrapper stat-icon-amber">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
@@ -191,8 +191,8 @@
           <div class="card stat-card">
             <div class="stat-content">
               <span class="stat-label">Achievements (S18)</span>
-              <span id="dashTotalBadges" class="stat-value">4</span>
-              <span class="stat-delta positive">🏆 4/6 Unlocked</span>
+              <span id="dashTotalBadges" class="stat-value">0</span>
+              <span id="dashBadgesSubtext" class="stat-delta neutral">0 of 6 unlocked</span>
             </div>
             <div class="stat-icon-wrapper stat-icon-mint">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
@@ -300,7 +300,7 @@
           </section>
 
           <!-- Recent Focus Sessions (S08) -->
-          <div class="card" style="grid-column: span 12;">
+          <div class="card dashboard-activity-card">
             <div class="card-header">
               <div class="card-title">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 10"></polyline></svg>

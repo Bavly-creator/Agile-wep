@@ -27,21 +27,24 @@ const TasksPage = {
       if (!title) return;
       const existing = this.items.find(task => task.id === this.editingId);
       const task = { ...(existing || {}), id: existing?.id || crypto.randomUUID(), title, course: String(data.get('course') || '').trim(), due: String(data.get('due') || ''), estimatedMinutes: Math.max(15, Math.min(600, Number(data.get('estimatedMinutes')) || 45)), priority: String(data.get('priority') || 'Medium'), status: existing?.status || 'open', createdAt: existing?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
-      this.items = existing ? this.items.map(item => item.id === existing.id ? task : item) : [task, ...this.items];
-      Storage.saveUserItems(STORAGE_KEYS.TASKS, this.items); form.reset(); this.editingId = null; this.submitButton().textContent = 'Save task'; this.render(); Utils.showToast(existing ? 'Task updated' : 'Task saved', 'success');
+      const nextItems = existing ? this.items.map(item => item.id === existing.id ? task : item) : [task, ...this.items];
+      if (!Storage.saveUserItems(STORAGE_KEYS.TASKS, nextItems)) { Utils.showToast('Task could not be saved. Check available browser storage and try again.', 'error'); return; }
+      this.items = nextItems; form.reset(); this.editingId = null; this.submitButton().textContent = 'Save task'; this.render(); Utils.showToast(existing ? 'Task updated' : 'Task saved', 'success');
     });
     ['taskSearch','taskFilter','taskPriorityFilter'].forEach(id => document.getElementById(id)?.addEventListener('input', () => this.render()));
     document.getElementById('taskList')?.addEventListener('click', event => {
       const button = event.target.closest('[data-action]'); if (!button) return;
       const task = this.items.find(item => item.id === button.dataset.id); if (!task) return;
-      if (button.dataset.action === 'toggle') { task.status = task.status === 'done' ? 'open' : 'done'; task.completedAt = task.status === 'done' ? new Date().toISOString() : null; }
-      if (button.dataset.action === 'delete') { if (!confirm(`Delete “${task.title}”?`)) return; this.items = this.items.filter(item => item.id !== task.id); }
+      let nextItems = this.items;
+      if (button.dataset.action === 'toggle') { const status = task.status === 'done' ? 'open' : 'done'; nextItems = this.items.map(item => item.id === task.id ? { ...item, status, completedAt: status === 'done' ? new Date().toISOString() : null } : item); }
+      if (button.dataset.action === 'delete') { if (!confirm(`Delete “${task.title}”?`)) return; nextItems = this.items.filter(item => item.id !== task.id); }
       if (button.dataset.action === 'edit') {
         this.editingId = task.id; const form = document.getElementById('taskForm');
         ['title','course','due','priority','estimatedMinutes'].forEach(name => { const input = form.elements.namedItem(name); if (input) input.value = task[name] || (name === 'priority' ? 'Medium' : name === 'estimatedMinutes' ? 45 : ''); });
         this.submitButton().textContent = 'Update task'; form.scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
       }
-      Storage.saveUserItems(STORAGE_KEYS.TASKS, this.items); this.render();
+      if (!Storage.saveUserItems(STORAGE_KEYS.TASKS, nextItems)) { Utils.showToast('Task changes could not be saved. Check available browser storage and try again.', 'error'); return; }
+      this.items = nextItems; this.render();
     });
   },
   submitButton() { return document.querySelector('#taskForm button[type="submit"], #taskForm button:not([type])'); },

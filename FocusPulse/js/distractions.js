@@ -8,8 +8,8 @@ const Distractions = {
   getAll() {
     const user = Storage.getCurrentUser();
     if (!user) return [];
-    const list = Storage.getData(STORAGE_KEYS.DISTRACTIONS, []);
-    return list.filter(d => d.userId === user.id).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    return Storage.getUserItems(STORAGE_KEYS.DISTRACTIONS)
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
   },
 
   add(text, category = 'General', sessionId = null) {
@@ -30,17 +30,20 @@ const Distractions = {
       text: text
     };
 
-    const list = Storage.getData(STORAGE_KEYS.DISTRACTIONS, []);
+    const list = Storage.getUserItems(STORAGE_KEYS.DISTRACTIONS);
     list.push(newDistraction);
-    Storage.saveData(STORAGE_KEYS.DISTRACTIONS, list);
+    if (!Storage.saveUserItems(STORAGE_KEYS.DISTRACTIONS, list)) {
+      return { success: false, message: 'Your distraction note could not be saved in this browser.' };
+    }
 
     return { success: true, item: newDistraction };
   },
 
   delete(id) {
-    let list = Storage.getData(STORAGE_KEYS.DISTRACTIONS, []);
-    list = list.filter(d => d.id !== id);
-    Storage.saveData(STORAGE_KEYS.DISTRACTIONS, list);
+    const list = Storage.getUserItems(STORAGE_KEYS.DISTRACTIONS).filter(item => item.id !== id);
+    if (!Storage.saveUserItems(STORAGE_KEYS.DISTRACTIONS, list)) {
+      return { success: false, message: 'The distraction note could not be deleted in this browser.' };
+    }
     return { success: true };
   },
 

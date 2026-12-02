@@ -894,3 +894,85 @@
 .pulse-quiz-feedback strong {
   color: var(--text-primary);
 }
+
+/* ==========================================================================
+   + ADD LECTURE BUTTONS & MODAL STYLES
+   ========================================================================== */
+.pulse-btn-add-lect {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: linear-gradient(135deg, rgba(66, 217, 245, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
+  border: 1px solid rgba(66, 217, 245, 0.4);
+  color: var(--accent-cyan);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.pulse-btn-add-lect:hover {
+  background: var(--accent-cyan);
+  color: #090e1f;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(66, 217, 245, 0.3);
+}
+
+.pulse-btn-add-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--accent-cyan);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.pulse-btn-add-icon:hover {
+  background: var(--accent-cyan);
+  color: #090e1f;
+  border-color: var(--accent-cyan);
+}
+
+.pulse-user-sync-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+}
+
+.pulse-sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+
+/* Add Lecture Modal Specifics */
+#addLectureModal .modal-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-xl);
+}
+
+#addLectureModal .form-control {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+#addLectureModal .form-control:focus {
+  border-color: var(--accent-cyan);
+  outline: none;
+}

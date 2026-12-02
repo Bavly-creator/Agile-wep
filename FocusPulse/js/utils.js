@@ -205,6 +205,8 @@ const Utils = {
 
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    toast.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
     
     // Icon based on type
     const icons = {
@@ -214,10 +216,14 @@ const Utils = {
       info: 'ℹ'
     };
 
-    toast.innerHTML = `
-      <span style="font-weight: bold; font-size: 1.1rem;">${icons[type] || '•'}</span>
-      <span>${message}</span>
-    `;
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.fontWeight = 'bold';
+    icon.style.fontSize = '1.1rem';
+    icon.textContent = icons[type] || '•';
+    const content = document.createElement('span');
+    content.textContent = String(message ?? '');
+    toast.append(icon, content);
 
     container.appendChild(toast);
 
@@ -242,7 +248,69 @@ const Utils = {
   openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
+      if (modal.classList.contains('active')) return;
+      modal._returnFocusElement = document.activeElement;
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      const title = modal.querySelector('.modal-title, h1, h2, h3');
+      if (title) {
+        if (!title.id) title.id = `${modalId}Title`;
+        modal.setAttribute('aria-labelledby', title.id);
+      }
       modal.classList.add('active');
+      if (!modal._keyboardDialogBound) {
+        modal.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            Utils.closeModal(modalId);
+            return;
+          }
+          if (event.key !== 'Tab') return;
+
+          const focusable = [...modal.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )].filter(element => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden');
+          if (!focusable.length) {
+            event.preventDefault();
+            modal.tabIndex = -1;
+            modal.focus();
+            return;
+          }
+
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+          }
+        });
+        modal._keyboardDialogBound = true;
+      }
+      const focusInitialElement = () => {
+        if (!modal.classList.contains('active')) return;
+        if (getComputedStyle(modal).visibility !== 'visible') {
+          requestAnimationFrame(focusInitialElement);
+          return;
+        }
+        const preferredFocus = modal.querySelector('[autofocus]:not([disabled])');
+        const initialFocus = preferredFocus?.getClientRects().length ? preferredFocus : [...modal.querySelectorAll(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )].find(element => element.getClientRects().length > 0);
+        if (initialFocus && getComputedStyle(initialFocus).visibility !== 'visible') {
+          requestAnimationFrame(focusInitialElement);
+          return;
+        }
+        if (initialFocus) initialFocus.focus();
+        else {
+          modal.tabIndex = -1;
+          modal.focus();
+        }
+      };
+      requestAnimationFrame(focusInitialElement);
     }
   },
 
@@ -250,6 +318,10 @@ const Utils = {
     const modal = document.getElementById(modalId);
     if (modal) {
       modal.classList.remove('active');
+      modal.removeAttribute('aria-modal');
+      const returnFocus = modal._returnFocusElement;
+      delete modal._returnFocusElement;
+      if (returnFocus?.isConnected) returnFocus.focus();
     }
   }
 };

@@ -31,7 +31,9 @@ const Goals = {
       updatedAt: new Date().toISOString()
     };
 
-    Storage.saveData(STORAGE_KEYS.GOALS, allGoals);
+    if (!Storage.saveData(STORAGE_KEYS.GOALS, allGoals)) {
+      return { success: false, message: 'Your daily goal could not be saved. Check available browser storage and try again.' };
+    }
     return { success: true, goal: sessionsCount };
   },
 

@@ -47,13 +47,17 @@ const Dashboard = {
     const summary = History.getSummaryStats();
     const goalProg = Goals.getTodayProgress();
     const streakData = Streaks.calculate();
-    const badges = Badges.getAll().filter(b => b.unlocked);
+    const allBadges = Badges.evaluate(Storage.getCurrentUser()?.id);
+    const badges = allBadges.filter(b => b.unlocked);
+    const todayMinutes = Object.values(History.getDailyCourseBreakdown()).reduce((sum, minutes) => sum + minutes, 0);
 
     // Total Focus Time
     const focusTimeEl = document.getElementById('dashTotalFocusTime');
     if (focusTimeEl) {
       focusTimeEl.textContent = Utils.formatMinutes(summary.totalCompletedMinutes);
     }
+    const focusSubtext = document.getElementById('dashFocusSubtext');
+    if (focusSubtext) focusSubtext.textContent = `${Utils.formatMinutes(todayMinutes)} today`;
 
     // Daily Goal
     const goalEl = document.getElementById('dashDailyGoalProgress');
@@ -70,7 +74,13 @@ const Dashboard = {
     // Current Streak
     const streakEl = document.getElementById('dashCurrentStreak');
     if (streakEl) {
-      streakEl.textContent = `${streakData.currentStreak} Days`;
+      streakEl.textContent = `${streakData.currentStreak} ${streakData.currentStreak === 1 ? 'Day' : 'Days'}`;
+    }
+    const streakSubtext = document.getElementById('dashStreakSubtext');
+    if (streakSubtext) {
+      streakSubtext.textContent = streakData.currentStreak
+        ? `${streakData.longestStreak}-day personal best`
+        : 'Complete a focus session to start';
     }
 
     // Unlocked Badges
@@ -78,11 +88,13 @@ const Dashboard = {
     if (badgesEl) {
       badgesEl.textContent = badges.length;
     }
+    const badgesSubtext = document.getElementById('dashBadgesSubtext');
+    if (badgesSubtext) badgesSubtext.textContent = `${badges.length} of ${allBadges.length} unlocked`;
   },
 
   renderReactorPreview() {
     const timeEl = document.getElementById('dashPreviewTime');
-    const activeTimer = Storage.getData(STORAGE_KEYS.ACTIVE_TIMER);
+    const activeTimer = Storage.getActiveTimer();
 
     if (timeEl) {
       if (activeTimer && activeTimer.status === 'running') {

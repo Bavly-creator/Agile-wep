@@ -24,6 +24,9 @@ const Timer = {
   isDeepFocus: false,
   plannedSessionId: null,
   launchDurationSeconds: null,
+  sessionId: null,
+  pendingCompletion: false,
+  timerPersistenceWarningShown: false,
 
   getDurationPreferences() {
     return Storage.getData(STORAGE_KEYS.PREFERENCES, { focusDuration: 25, breakDuration: 5, longBreakDuration: 15 });
@@ -32,29 +35,67 @@ const Timer = {
   isBreakMode() { return this.mode !== 'focus'; },
 
   adjustDuration(delta) {
-    if (!['idle', 'paused'].includes(this.status)) {
-      Utils.showToast('Pause the timer before changing its duration.', 'warning');
-      return;
-    }
     const prefs = this.getDurationPreferences();
     const key = this.mode === 'long-break' ? 'longBreakDuration' : this.mode === 'break' ? 'breakDuration' : 'focusDuration';
     const min = this.isBreakMode() ? 1 : 5;
-    const max = this.isBreakMode() ? 60 : 120;
+    const max = this.isBreakMode() ? 60 : 180;
     const fallback = this.mode === 'long-break' ? 15 : this.mode === 'break' ? 5 : 25;
-    const previousDuration = Number(prefs[key] || fallback);
-    prefs[key] = Math.min(max, Math.max(min, previousDuration + delta));
-    Storage.saveData(STORAGE_KEYS.PREFERENCES, prefs);
-    this.totalDurationSeconds = prefs[key] * 60;
+    const currentDurationMin = Math.round(this.totalDurationSeconds / 60) || fallback;
+    const newDurationMin = Math.min(max, Math.max(min, currentDurationMin + delta));
+
+    if (this.status === 'running') {
+      // Dynamic on-the-fly adjustment during active session
+      const deltaSec = delta * 60;
+      this.remainingSeconds = Math.max(60, this.remainingSeconds + deltaSec);
+      this.totalDurationSeconds = Math.max(this.remainingSeconds, this.totalDurationSeconds + deltaSec);
+      this.targetEndTime = Date.now() + (this.remainingSeconds * 1000);
+      this.persistTimerState();
+      this.updateDisplay();
+      Utils.showToast(`${delta > 0 ? '+' : ''}${delta} min applied to current session (${Math.round(this.remainingSeconds / 60)}m remaining).`, 'info');
+      return;
+    }
+
+    prefs[key] = newDurationMin;
+    if (!Storage.saveData(STORAGE_KEYS.PREFERENCES, prefs)) {
+      Utils.showToast('Timer duration could not be saved. Check available browser storage and try again.', 'error');
+      return;
+    }
+    this.totalDurationSeconds = newDurationMin * 60;
+
     if (this.status === 'paused') {
-      const elapsedSeconds = Math.max(0, (previousDuration * 60) - this.remainingSeconds);
+      const elapsedSeconds = Math.max(0, (currentDurationMin * 60) - this.remainingSeconds);
       this.remainingSeconds = Math.max(60, this.totalDurationSeconds - elapsedSeconds);
       this.persistTimerState();
     } else {
       this.remainingSeconds = this.totalDurationSeconds;
     }
+
     this.updateModeLabels(prefs);
     this.updateDisplay();
-    Utils.showToast(`${this.isBreakMode() ? 'Break' : 'Focus'} duration: ${prefs[key]} minutes`, 'info');
+    Utils.showToast(`${this.isBreakMode() ? 'Break' : 'Focus'} duration set to ${newDurationMin} minutes.`, 'info');
+  },
+
+  setDurationMinutes(minutes) {
+    const validMinutes = Math.max(1, Math.min(180, Number(minutes) || 25));
+    const prefs = this.getDurationPreferences();
+    const key = this.mode === 'long-break' ? 'longBreakDuration' : this.mode === 'break' ? 'breakDuration' : 'focusDuration';
+
+    if (this.status === 'running') {
+      const diffMin = validMinutes - Math.round(this.totalDurationSeconds / 60);
+      this.adjustDuration(diffMin);
+      return;
+    }
+
+    prefs[key] = validMinutes;
+    if (!Storage.saveData(STORAGE_KEYS.PREFERENCES, prefs)) {
+      Utils.showToast('Timer duration could not be saved. Check available browser storage and try again.', 'error');
+      return;
+    }
+    this.totalDurationSeconds = validMinutes * 60;
+    this.remainingSeconds = this.totalDurationSeconds;
+    this.updateModeLabels(prefs);
+    this.updateDisplay();
+    Utils.showToast(`${this.isBreakMode() ? 'Break' : 'Focus'} duration: ${validMinutes} minutes.`, 'info');
   },
 
   init() {
@@ -69,7 +110,7 @@ const Timer = {
   },
 
   applyLaunchParameters() {
-    if (Storage.getData(STORAGE_KEYS.ACTIVE_TIMER)) return;
+    if (Storage.getActiveTimer() || this.status !== 'idle') return;
     const params = new URLSearchParams(window.location.search);
     const duration = Number(params.get('duration'));
     const objective = params.get('objective');
@@ -110,6 +151,11 @@ const Timer = {
   // 1. Timer Lifecycle & Accurate Date.now() Calculation
   // --------------------------------------------------------------------------
   startFocus(courseId, courseName) {
+    if (this.pendingCompletion) {
+      Utils.showToast('The previous session could not be saved. Free browser storage and reload to retry before starting another session.', 'error');
+      return false;
+    }
+    if (['activating', 'running', 'paused'].includes(this.status)) return false;
     if (this.status === 'complete') this.plannedSessionId = null;
     const prefs = Storage.getData(STORAGE_KEYS.PREFERENCES, { focusDuration: 25 });
     const durationSec = this.launchDurationSeconds || (prefs.focusDuration || 25) * 60;
@@ -119,6 +165,8 @@ const Timer = {
     this.courseName = courseName || 'Independent study';
     this.objective = document.getElementById('timerObjective')?.value.trim() || '';
     this.launchDurationSeconds = null;
+    this.sessionId = `sess_${crypto.randomUUID()}`;
+    this.pendingCompletion = false;
     this.totalDurationSeconds = durationSec;
     this.remainingSeconds = durationSec;
     this.targetEndTime = Date.now() + durationSec * 1000;
@@ -134,6 +182,7 @@ const Timer = {
 
     setTimeout(() => {
       this.status = 'running';
+      this.targetEndTime = Date.now() + this.remainingSeconds * 1000;
       this.setAnimationState('focus');
       this.startTickLoop();
       this.persistTimerState();
@@ -145,6 +194,7 @@ const Timer = {
   },
 
   startBreak() {
+    if (['activating', 'running', 'paused'].includes(this.status)) return false;
     const prefs = this.getDurationPreferences();
     const durationSec = (this.mode === 'long-break' ? (prefs.longBreakDuration || 15) : (prefs.breakDuration || 5)) * 60;
 
@@ -225,7 +275,16 @@ const Timer = {
 
   confirmCancel(reason = 'Interrupted by user') {
     Utils.closeModal('cancelConfirmModal');
+    const wasRunning = this.status === 'running';
     clearInterval(this.timerInterval);
+    if (!Storage.deleteActiveTimer()) {
+      Utils.showToast('The timer could not be canceled because its saved state could not be cleared. Check browser storage and try again.', 'error');
+      if (wasRunning) this.startTickLoop();
+      this.updateDisplay();
+      this.updateControls();
+      return;
+    }
+    let interruptionSaved = true;
 
     // Save as interrupted session (0 focus minutes credited)
     if (!this.isBreakMode() && this.status !== 'idle') {
@@ -233,7 +292,7 @@ const Timer = {
       if (user) {
         const sessions = Storage.getData(STORAGE_KEYS.SESSIONS, []);
         sessions.push({
-          id: 'sess_' + Date.now(),
+          id: this.sessionId || 'sess_' + Date.now(),
           userId: user.id,
           courseId: this.courseId,
           courseName: this.courseName,
@@ -243,31 +302,43 @@ const Timer = {
           status: 'interrupted',
           notes: `Session cancelled: ${reason}`
         });
-        Storage.saveData(STORAGE_KEYS.SESSIONS, sessions);
+        interruptionSaved = Storage.saveData(STORAGE_KEYS.SESSIONS, sessions);
         if (window.Goals) {
           const progress = Goals.getTodayProgress();
           if (progress.isMet && progress.completed === progress.target && Storage.getData(STORAGE_KEYS.PREFERENCES, {}).goalSound !== false) Utils.playGoalSound();
         }
       }
-      Utils.showToast('Session cancelled. Interrupted sessions do not count toward focus time or streak.', 'warning');
+      Utils.showToast(
+        interruptionSaved
+          ? 'Session cancelled. Interrupted sessions do not count toward focus time or streak.'
+          : 'Session ended, but the interruption could not be recorded. No focus credit was added; check browser storage.',
+        interruptionSaved ? 'warning' : 'error'
+      );
     }
 
-    this.resetToIdle();
+    this.resetToIdle(false);
   },
 
   skipBreak() {
     clearInterval(this.timerInterval);
+    if (!this.resetToIdle()) {
+      if (this.status === 'running') this.startTickLoop();
+      return;
+    }
     Utils.showToast('Break skipped. Reactor ready for your next session!', 'info');
-    this.resetToIdle();
   },
 
   resetTimer() {
+    if (this.pendingCompletion) {
+      Utils.showToast('Free browser storage and reload to retry saving the completed session before resetting.', 'error');
+      return;
+    }
     if (['running', 'paused', 'activating'].includes(this.status) && !this.isBreakMode()) {
       this.cancelPrompt();
       return;
     }
     const selectedMode = this.mode;
-    this.resetToIdle();
+    if (!this.resetToIdle()) return;
     if (selectedMode !== 'focus') {
       this.mode = selectedMode;
       const prefs = this.getDurationPreferences();
@@ -280,26 +351,31 @@ const Timer = {
     Utils.showToast('Timer reset to its selected duration.', 'info');
   },
 
-  resetToIdle() {
+  resetToIdle(clearPersisted = true) {
+    if (clearPersisted && !Storage.deleteActiveTimer()) {
+      Utils.showToast('Timer state could not be cleared, so reset was not applied. Check browser storage and try again.', 'error');
+      return false;
+    }
     this.mode = 'focus';
     this.status = 'idle';
     this.plannedSessionId = null;
+    this.sessionId = null;
+    this.pendingCompletion = false;
     const prefs = Storage.getData(STORAGE_KEYS.PREFERENCES, { focusDuration: 25 });
     this.totalDurationSeconds = (prefs.focusDuration || 25) * 60;
     this.remainingSeconds = this.totalDurationSeconds;
     this.targetEndTime = null;
 
-    Storage.deleteData(STORAGE_KEYS.ACTIVE_TIMER);
     clearTimeout(this.autoRefreshTimer);
     this.setAnimationState('idle');
     this.updateDisplay();
     this.updateControls();
+    return true;
   },
 
   // S03 & S07: Session Complete & Auto Break Switch
   onTimerComplete() {
     clearInterval(this.timerInterval);
-    Storage.deleteData(STORAGE_KEYS.ACTIVE_TIMER);
 
     if (!this.isBreakMode()) {
       this.status = 'complete';
@@ -311,35 +387,65 @@ const Timer = {
       const durationMins = Math.round(this.totalDurationSeconds / 60);
       if (user) {
         const sessions = Storage.getData(STORAGE_KEYS.SESSIONS, []);
-        sessions.push({
-          id: 'sess_' + Date.now(),
-          userId: user.id,
-          courseId: this.courseId,
-          courseName: this.courseName,
-          durationMinutes: durationMins,
-          completedAt: new Date().toISOString(),
-          dateStr: Utils.getLocalDateString(),
-          status: 'completed',
-          notes: this.objective || 'Focus session completed',
-          plannedSessionId: this.plannedSessionId || null
-        });
-        Storage.saveData(STORAGE_KEYS.SESSIONS, sessions);
+        this.sessionId = this.sessionId || `sess_${crypto.randomUUID()}`;
+        const existingSession = sessions.find(session => session.id === this.sessionId && session.userId === user.id);
+        if (!existingSession) {
+          sessions.push({
+            id: this.sessionId,
+            userId: user.id,
+            courseId: this.courseId,
+            courseName: this.courseName,
+            durationMinutes: durationMins,
+            completedAt: new Date().toISOString(),
+            dateStr: Utils.getLocalDateString(),
+            status: 'completed',
+            notes: this.objective || 'Focus session completed',
+            plannedSessionId: this.plannedSessionId || null
+          });
+          if (!Storage.saveData(STORAGE_KEYS.SESSIONS, sessions)) {
+            this.pendingCompletion = true;
+            this.updateDisplay();
+            this.updateControls();
+            const statusText = document.getElementById('reactorStatusText');
+            if (statusText) statusText.textContent = 'Completed, but not saved. Free browser storage and reload to retry.';
+            Utils.showToast('Your focus session completed, but it could not be saved. Free browser storage and reload to retry.', 'error');
+            return;
+          }
+        }
+        this.pendingCompletion = false;
         if (this.plannedSessionId) {
           const events = Storage.getUserItems(STORAGE_KEYS.PLANNER_EVENTS);
-          const planned = events.find(item => item.id === this.plannedSessionId);
-          if (planned) { planned.status = 'completed'; planned.actualDurationMinutes = durationMins; planned.completedSessionId = sessions[sessions.length - 1].id; Storage.saveUserItems(STORAGE_KEYS.PLANNER_EVENTS, events); }
+          const nextEvents = events.map(item => item.id === this.plannedSessionId
+            ? { ...item, status: 'completed', actualDurationMinutes: durationMins, completedSessionId: this.sessionId }
+            : item);
+          if (nextEvents.some((item, index) => item !== events[index]) &&
+              !Storage.saveUserItems(STORAGE_KEYS.PLANNER_EVENTS, nextEvents)) {
+            Utils.showToast('Your focus session was saved, but its planner entry could not be updated.', 'error');
+          }
         }
 
         // Check and evaluate badges automatically
         if (window.Badges) Badges.evaluate(user.id);
+      } else {
+        this.pendingCompletion = true;
+        this.updateDisplay();
+        this.updateControls();
+        const statusText = document.getElementById('reactorStatusText');
+        if (statusText) statusText.textContent = 'Completed, but not saved. Sign in and reload to retry.';
+        Utils.showToast('Your focus session completed, but there is no active user to save it to.', 'error');
+        return;
       }
 
+      if (!Storage.deleteActiveTimer()) {
+        Utils.showToast('Your session was saved, but the timer state could not be cleared. It will not be counted twice.', 'error');
+      }
       Utils.showToast(`Focus session complete · ${durationMins} minutes`, 'success');
 
       this.updateDisplay();
       this.updateControls();
     } else {
       // Break complete
+      Storage.deleteActiveTimer();
       if (this.soundEnabled) Utils.playBreakSound();
       Utils.showToast('Recovery break completed! Ready for another focus session.', 'success');
       this.resetToIdle();
@@ -365,7 +471,19 @@ const Timer = {
         }
       }
     }
-    if (durationValue) durationValue.textContent = Math.round(this.totalDurationSeconds / 60);
+    const durationMin = Math.round(this.totalDurationSeconds / 60);
+    if (durationValue) durationValue.textContent = durationMin;
+
+    const customInput = document.getElementById('inputCustomDuration');
+    if (customInput && document.activeElement !== customInput) {
+      customInput.value = durationMin;
+    }
+
+    // Update active preset chip
+    document.querySelectorAll('.duration-chip').forEach(chip => {
+      const chipMin = Number(chip.dataset.min);
+      chip.classList.toggle('active', chipMin === durationMin);
+    });
 
     if (labelEl) {
       labelEl.textContent = this.mode === 'focus' ? this.courseName : this.mode === 'long-break' ? 'Long recovery break' : 'Short recovery break';
@@ -454,17 +572,18 @@ const Timer = {
     if (this.status === 'idle' || this.status === 'complete') {
       startBtn.style.display = 'inline-flex';
       const startLabel = startBtn.querySelector('span');
-      if (startLabel) startLabel.textContent = this.status === 'complete' && !this.isBreakMode() ? 'Start another focus session' : this.isBreakMode() ? 'Start break' : 'Start session';
+      if (startLabel) startLabel.textContent = this.pendingCompletion ? 'Session not saved' : this.status === 'complete' && !this.isBreakMode() ? 'Start another focus session' : this.isBreakMode() ? 'Start break' : 'Start session';
+      startBtn.disabled = this.pendingCompletion;
       if (pauseBtn) pauseBtn.style.display = 'none';
       if (resumeBtn) resumeBtn.style.display = 'none';
       if (cancelBtn) cancelBtn.style.display = 'none';
       if (skipBreakBtn) skipBreakBtn.style.display = 'none';
       const breakAction = document.getElementById('btnStartBreakFromComplete');
-      if (breakAction) breakAction.style.display = this.status === 'complete' && !this.isBreakMode() ? 'inline-flex' : 'none';
+      if (breakAction) breakAction.style.display = !this.pendingCompletion && this.status === 'complete' && !this.isBreakMode() ? 'inline-flex' : 'none';
       const longBreakAction = document.getElementById('btnStartLongBreakFromComplete');
-      if (longBreakAction) longBreakAction.style.display = this.status === 'complete' && !this.isBreakMode() ? 'inline-flex' : 'none';
+      if (longBreakAction) longBreakAction.style.display = !this.pendingCompletion && this.status === 'complete' && !this.isBreakMode() ? 'inline-flex' : 'none';
       const nextAction = document.getElementById('btnNextFocusSession');
-      if (nextAction) nextAction.style.display = this.status === 'complete' && !this.isBreakMode() ? 'inline-flex' : 'none';
+      if (nextAction) nextAction.style.display = !this.pendingCompletion && this.status === 'complete' && !this.isBreakMode() ? 'inline-flex' : 'none';
     } else if (this.status === 'running') {
       startBtn.style.display = 'none';
       if (pauseBtn) pauseBtn.style.display = 'inline-flex';
@@ -497,16 +616,24 @@ const Timer = {
       courseName: this.courseName,
       objective: this.objective || '',
       plannedSessionId: this.plannedSessionId || null,
+      sessionId: this.sessionId || null,
       totalDurationSeconds: this.totalDurationSeconds,
       remainingSeconds: this.remainingSeconds,
       targetEndTime: this.targetEndTime,
       savedAt: Date.now()
     };
-    Storage.saveData(STORAGE_KEYS.ACTIVE_TIMER, state);
+    const saved = Storage.saveActiveTimer(state);
+    if (!saved && !this.timerPersistenceWarningShown) {
+      this.timerPersistenceWarningShown = true;
+      Utils.showToast('The timer is running, but recovery state could not be saved. Avoid refreshing until browser storage is available.', 'error');
+    } else if (saved) {
+      this.timerPersistenceWarningShown = false;
+    }
+    return saved;
   },
 
   restoreTimerState() {
-    const state = Storage.getData(STORAGE_KEYS.ACTIVE_TIMER);
+    const state = Storage.getActiveTimer();
     if (!state) {
       this.resetToIdle();
       return;
@@ -517,6 +644,8 @@ const Timer = {
     this.courseName = state.courseName || 'General Study';
     this.objective = state.objective || '';
     this.plannedSessionId = state.plannedSessionId || null;
+    this.sessionId = state.sessionId || `sess_${state.savedAt || Date.now()}`;
+    this.pendingCompletion = false;
     const objectiveInput = document.getElementById('timerObjective');
     if (objectiveInput) objectiveInput.value = this.objective;
     this.totalDurationSeconds = state.totalDurationSeconds || this.FOCUS_DEFAULT_SECONDS;
@@ -573,6 +702,35 @@ const Timer = {
     document.getElementById('btnDecreaseDuration')?.addEventListener('click', () => this.adjustDuration(-5));
     document.getElementById('btnIncreaseDuration')?.addEventListener('click', () => this.adjustDuration(5));
     document.getElementById('btnResetTimer')?.addEventListener('click', () => this.resetTimer());
+
+    // Custom Duration Number Input
+    const durationInput = document.getElementById('inputCustomDuration');
+    if (durationInput) {
+      durationInput.addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (!isNaN(val) && val >= 1 && val <= 180) {
+          this.setDurationMinutes(val);
+        } else {
+          e.target.value = Math.round(this.totalDurationSeconds / 60);
+        }
+      });
+      durationInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          durationInput.blur();
+        }
+      });
+    }
+
+    // Duration Preset Chips (15m, 25m, 45m, 60m, 90m)
+    document.querySelectorAll('.duration-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const min = Number(chip.dataset.min);
+        if (min) {
+          this.setDurationMinutes(min);
+        }
+      });
+    });
 
     // Start Focus
     const startBtn = document.getElementById('btnStartReactor');
@@ -645,8 +803,13 @@ const Timer = {
     const soundBtn = document.getElementById('btnToggleReactorSound');
     if (soundBtn) {
       soundBtn.addEventListener('click', () => {
-        this.soundEnabled = !this.soundEnabled;
-        const prefs = Storage.getData(STORAGE_KEYS.PREFERENCES, {}); prefs.soundEnabled = this.soundEnabled; Storage.saveData(STORAGE_KEYS.PREFERENCES, prefs);
+        const nextEnabled = !this.soundEnabled;
+        const prefs = Storage.getData(STORAGE_KEYS.PREFERENCES, {}); prefs.soundEnabled = nextEnabled;
+        if (!Storage.saveData(STORAGE_KEYS.PREFERENCES, prefs)) {
+          Utils.showToast('Sound preference could not be saved. Check available browser storage and try again.', 'error');
+          return;
+        }
+        this.soundEnabled = nextEnabled;
         soundBtn.classList.toggle('active', this.soundEnabled);
         soundBtn.textContent = this.soundEnabled ? 'Completion chime on' : 'Sounds off';
         Utils.showToast(this.soundEnabled ? 'Reactor Sound Effects Enabled' : 'Reactor Muted', 'info');
@@ -669,7 +832,7 @@ const Timer = {
         if (textInput && textInput.value.trim()) {
           const user = Storage.getCurrentUser();
           if (user) {
-            const list = Storage.getData(STORAGE_KEYS.DISTRACTIONS, []);
+            const list = Storage.getUserItems(STORAGE_KEYS.DISTRACTIONS);
             list.push({
               id: 'dst_' + Date.now(),
               userId: user.id,
@@ -677,7 +840,10 @@ const Timer = {
               category: catSelect ? catSelect.value : 'General',
               text: textInput.value.trim()
             });
-            Storage.saveData(STORAGE_KEYS.DISTRACTIONS, list);
+            if (!Storage.saveUserItems(STORAGE_KEYS.DISTRACTIONS, list)) {
+              Utils.showToast('Distraction could not be saved. Check available browser storage and try again.', 'error');
+              return;
+            }
             textInput.value = '';
             Utils.closeModal('quickDistractionModal');
             Utils.showToast('Distraction logged. Refocus on your session!', 'info');

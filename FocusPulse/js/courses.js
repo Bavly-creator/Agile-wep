@@ -64,7 +64,9 @@ const Courses = {
     };
 
     allCourses.push(newCourse);
-    Storage.saveData(STORAGE_KEYS.COURSES, allCourses);
+    if (!Storage.saveData(STORAGE_KEYS.COURSES, allCourses)) {
+      return { success: false, message: 'Course could not be saved. Check available browser storage and try again.' };
+    }
 
     return { success: true, course: newCourse };
   },
@@ -101,7 +103,9 @@ const Courses = {
       targetMinutes: data.targetMinutes ? parseInt(data.targetMinutes, 10) : allCourses[courseIndex].targetMinutes
     };
 
-    Storage.saveData(STORAGE_KEYS.COURSES, allCourses);
+    if (!Storage.saveData(STORAGE_KEYS.COURSES, allCourses)) {
+      return { success: false, message: 'Course changes could not be saved. Check available browser storage and try again.' };
+    }
     return { success: true, course: allCourses[courseIndex] };
   },
 
@@ -118,9 +122,15 @@ const Courses = {
   // Delete course
   delete(id) {
     const user = Storage.getCurrentUser();
+    if (!user) return { success: false, message: 'User not logged in.' };
     let allCourses = Storage.getData(STORAGE_KEYS.COURSES, []);
+    if (!allCourses.some(course => course.id === id && course.userId === user.id)) {
+      return { success: false, message: 'Course not found.' };
+    }
     allCourses = allCourses.filter(c => c.id !== id || c.userId !== user?.id);
-    Storage.saveData(STORAGE_KEYS.COURSES, allCourses);
+    if (!Storage.saveData(STORAGE_KEYS.COURSES, allCourses)) {
+      return { success: false, message: 'Course could not be deleted. Check available browser storage and try again.' };
+    }
     return { success: true };
   },
 

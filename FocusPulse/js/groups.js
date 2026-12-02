@@ -54,7 +54,9 @@ const Groups = {
 
     const allGroups = Storage.getData(STORAGE_KEYS.GROUPS, []);
     allGroups.push(newGroup);
-    Storage.saveData(STORAGE_KEYS.GROUPS, allGroups);
+    if (!Storage.saveData(STORAGE_KEYS.GROUPS, allGroups)) {
+      return { success: false, message: 'The study group could not be saved. Check available browser storage and try again.' };
+    }
 
     // Evaluate badge
     if (window.Badges) Badges.evaluate(user.id);
@@ -92,7 +94,9 @@ const Groups = {
       weeklyMinutes: 0
     });
 
-    Storage.saveData(STORAGE_KEYS.GROUPS, allGroups);
+    if (!Storage.saveData(STORAGE_KEYS.GROUPS, allGroups)) {
+      return { success: false, message: 'You could not be added to the group. Check available browser storage and try again.' };
+    }
 
     // Evaluate badge
     if (window.Badges) Badges.evaluate(user.id);

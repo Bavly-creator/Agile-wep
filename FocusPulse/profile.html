@@ -148,7 +148,7 @@
               <div>
                 <h2 id="profileNameBig" style="font-size: 1.35rem;">Student</h2>
                 <div id="profileEmailBig" style="color: var(--text-muted); font-size: 0.9rem;"></div></div>
-                <span class="badge badge-violet" style="margin-top: 0.4rem;">Product Owner • ECU Team 7</span>
+                <span id="profileRole" class="badge badge-violet" style="margin-top: 0.4rem;">Student</span>
               </div>
             </div>
 
@@ -194,6 +194,7 @@
   <script src="js/utils.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/history.js"></script>
+  <script src="js/goals.js"></script>
   <script src="js/streaks.js"></script>
   <script src="js/badges.js"></script>
   <script src="js/app.js"></script>
@@ -203,7 +204,8 @@
     const user = Storage.getCurrentUser();
     if (user) {
       document.getElementById('profileNameBig').textContent = user.name;
-      document.getElementById('profileEmailBig').textContent = user.email;
+      document.getElementById('profileEmailBig').textContent = user.email || 'Local workspace · this device';
+      document.getElementById('profileRole').textContent = user.isGuest ? 'Guest · this device' : (user.role || 'Student');
       document.getElementById('profileAvatarBig').textContent = user.avatar || user.name.substring(0, 2).toUpperCase();
 
       const summary = History.getSummaryStats();

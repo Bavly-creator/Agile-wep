@@ -5,8 +5,21 @@
  */
 
 const Badges = {
+  DEFINITIONS: [
+    { id: 'bdg_first_session', title: 'First Focus', description: 'Complete your first focus session.', icon: '◉' },
+    { id: 'bdg_streak_3', title: 'Finding a Rhythm', description: 'Build a three-day study streak.', icon: '✦' },
+    { id: 'bdg_streak_7', title: 'Steady Practice', description: 'Build a seven-day study streak.', icon: '✧' },
+    { id: 'bdg_streak_30', title: 'A Month of Focus', description: 'Build a thirty-day study streak.', icon: '◇' },
+    { id: 'bdg_century', title: 'The First Hundred', description: 'Complete 100 minutes of focused study.', icon: '◷' },
+    { id: 'bdg_team', title: 'Better Together', description: 'Join or create a study group.', icon: '⌂' }
+  ],
+
   getAll() {
-    return Storage.getData(STORAGE_KEYS.BADGES, []);
+    const saved = Storage.getUserItems(STORAGE_KEYS.BADGES);
+    return this.DEFINITIONS.map(definition => ({
+      ...definition,
+      ...saved.find(badge => badge.id === definition.id)
+    }));
   },
 
   // S18: Automatically evaluate and award badges for the user
@@ -16,6 +29,9 @@ const Badges = {
       if (!user) return [];
       userId = user.id;
     }
+
+    const currentUser = Storage.getCurrentUser();
+    if (!currentUser || currentUser.id !== userId) return [];
 
     const badges = this.getAll();
     const streakData = Streaks.calculate();
@@ -54,13 +70,18 @@ const Badges = {
         badge.unlockedAt = Utils.getLocalDateString();
         newUnlocked.push(badge);
 
-        // Toast notification for achievement unlocked!
-        Utils.showToast(`🏆 Achievement Unlocked: ${badge.title}!`, 'success', 4500);
       }
     });
 
     if (newUnlocked.length > 0) {
-      Storage.saveData(STORAGE_KEYS.BADGES, badges);
+      if (!Storage.saveUserItems(STORAGE_KEYS.BADGES, badges)) {
+        console.error('[Badges] Newly unlocked achievements could not be saved.');
+        Utils.showToast('New achievements could not be saved. Check available browser storage and try again.', 'error');
+        return this.getAll();
+      }
+      newUnlocked.forEach(badge => {
+        Utils.showToast(`🏆 Achievement Unlocked: ${badge.title}!`, 'success', 4500);
+      });
     }
 
     return badges;

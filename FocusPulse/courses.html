@@ -239,7 +239,7 @@
         <!-- Search & Filter Toolbar -->
         <div class="courses-toolbar">
           <div style="display: flex; gap: 0.75rem; flex: 1; max-width: 450px;">
-            <input type="text" id="courseSearchInput" class="form-control" placeholder="Search by title, code, or description...">
+            <input type="text" id="courseSearchInput" class="form-control" aria-label="Search courses" placeholder="Search by title, code, or description...">
           </div>
 
           <div class="filter-tabs">
@@ -262,7 +262,7 @@
         <h3 class="modal-title">
           <span>📚</span> Add New Course
         </h3>
-        <button class="modal-close-btn" onclick="Utils.closeModal('addCourseModal')">✕</button>
+        <button class="modal-close-btn" aria-label="Close add course dialog" onclick="Utils.closeModal('addCourseModal')">✕</button>
       </div>
 
       <form id="addCourseForm">
@@ -317,7 +317,7 @@
         <h3 class="modal-title">
           <span>✏️</span> Edit Course
         </h3>
-        <button class="modal-close-btn" onclick="Utils.closeModal('editCourseModal')">✕</button>
+        <button class="modal-close-btn" aria-label="Close edit course dialog" onclick="Utils.closeModal('editCourseModal')">✕</button>
       </div>
 
       <form id="editCourseForm">
@@ -384,13 +384,13 @@
       const editGrid = document.getElementById('editIconSelectorGrid');
 
       addGrid.innerHTML = Courses.ICONS.map((icon, i) => `
-        <button type="button" class="icon-choice-btn ${i === 0 ? 'selected' : ''}" onclick="selectIcon('add', '${icon}', this)">
+        <button type="button" class="icon-choice-btn ${i === 0 ? 'selected' : ''}" aria-label="Select course icon ${icon}" aria-pressed="${i === 0}" onclick="selectIcon('add', '${icon}', this)">
           ${icon}
         </button>
       `).join('');
 
       editGrid.innerHTML = Courses.ICONS.map(icon => `
-        <button type="button" class="icon-choice-btn" onclick="selectIcon('edit', '${icon}', this)">
+        <button type="button" class="icon-choice-btn" aria-label="Select course icon ${icon}" aria-pressed="false" onclick="selectIcon('edit', '${icon}', this)">
           ${icon}
         </button>
       `).join('');
@@ -400,14 +400,23 @@
       const input = document.getElementById(formType === 'add' ? 'newCourseIcon' : 'editCourseIcon');
       const grid = document.getElementById(formType === 'add' ? 'addIconSelectorGrid' : 'editIconSelectorGrid');
       input.value = icon;
-      grid.querySelectorAll('.icon-choice-btn').forEach(b => b.classList.remove('selected'));
+      grid.querySelectorAll('.icon-choice-btn').forEach(b => {
+        b.classList.remove('selected');
+        b.setAttribute('aria-pressed', 'false');
+      });
       btn.classList.add('selected');
+      btn.setAttribute('aria-pressed', 'true');
     };
 
     function renderCourses() {
       const query = document.getElementById('courseSearchInput').value;
       const courses = Courses.search(query, currentStatusFilter);
       const container = document.getElementById('coursesListGrid');
+      const escapeHtml = value => {
+        const element = document.createElement('span');
+        element.textContent = String(value ?? '');
+        return element.innerHTML;
+      };
 
       if (courses.length === 0) {
         container.innerHTML = `
@@ -426,23 +435,24 @@
       container.innerHTML = courses.map(c => {
         const stats = Courses.getStats(c.id);
         const isArchived = !!c.isArchived;
+        const color = /^#[\da-f]{6}$/i.test(c.color || '') ? c.color : '#244333';
 
         return `
-          <div class="card course-card ${isArchived ? 'style="opacity: 0.75;"' : ''}">
-            <div class="course-card-color-stripe" style="background-color: ${c.color}"></div>
+          <div class="card course-card" ${isArchived ? 'style="opacity: 0.75;"' : ''}>
+            <div class="course-card-color-stripe" style="background-color: ${color}"></div>
 
             <div>
               <div class="course-card-header">
                 <div style="display: flex; align-items: center; gap: 0.85rem;">
-                  <div class="course-icon-badge" style="background-color: ${c.color}25; border: 1px solid ${c.color}45;">
-                    ${c.icon || '📚'}
+                  <div class="course-icon-badge" style="background-color: ${color}25; border: 1px solid ${color}45;">
+                    ${escapeHtml(c.icon || '📚')}
                   </div>
                   <div>
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
-                      <span class="badge" style="background-color: ${c.color}20; color: ${c.color}; font-family: var(--font-mono);">${c.code}</span>
+                      <span class="badge" style="background-color: ${color}20; color: ${color}; font-family: var(--font-mono);">${escapeHtml(c.code)}</span>
                       ${isArchived ? '<span class="badge badge-amber">Archived</span>' : ''}
                     </div>
-                    <h3 style="margin-top: 0.25rem; font-size: 1.15rem;">${c.name}</h3>
+                    <h3 style="margin-top: 0.25rem; font-size: 1.15rem;">${escapeHtml(c.name)}</h3>
                   </div>
                 </div>
 
@@ -460,7 +470,7 @@
                 </div>
               </div>
 
-              ${c.description ? `<p class="text-secondary" style="font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.4;">${c.description}</p>` : ''}
+              ${c.description ? `<p class="text-secondary" style="font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.4;">${escapeHtml(c.description)}</p>` : ''}
 
               <!-- Weekly Progress -->
               <div style="margin: 1.25rem 0;">
@@ -469,7 +479,7 @@
                   <span style="font-weight: 600;">${Utils.formatMinutes(stats.weeklyMinutes)} / ${Utils.formatMinutes(stats.targetMinutes)} (${stats.progressPercent}%)</span>
                 </div>
                 <div class="progress-container">
-                  <div class="progress-fill" style="width: ${stats.progressPercent}%; background: ${c.color};"></div>
+                  <div class="progress-fill" style="width: ${stats.progressPercent}%; background: ${color};"></div>
                 </div>
               </div>
             </div>
@@ -489,21 +499,18 @@
 
     // Toggle Archive / Restore
     window.toggleArchive = function(id, isArchived) {
-      if (isArchived) {
-        Courses.restore(id);
-        Utils.showToast('Course restored to active list', 'success');
-      } else {
-        Courses.archive(id);
-        Utils.showToast('Course moved to archive', 'info');
-      }
+      const result = isArchived ? Courses.restore(id) : Courses.archive(id);
+      if (result.success) Utils.showToast(isArchived ? 'Course restored to active list' : 'Course moved to archive', isArchived ? 'success' : 'info');
+      else Utils.showToast(result.message, 'error');
       renderCourses();
     };
 
     // Delete Course with Confirmation
     window.deleteCourse = function(id) {
       if (confirm('Permanently delete this course? Historical focus logs will remain saved in study history.')) {
-        Courses.delete(id);
-        Utils.showToast('Course deleted', 'info');
+        const result = Courses.delete(id);
+        if (result.success) Utils.showToast('Course deleted', 'info');
+        else Utils.showToast(result.message, 'error');
         renderCourses();
       }
     };

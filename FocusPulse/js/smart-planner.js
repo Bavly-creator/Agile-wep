@@ -22,43 +22,44 @@ const SmartPlanner = {
     form.querySelectorAll('[name="day"]').forEach(input=>input.checked=this.availability.days.includes(Number(input.value)));
     this.renderCommitments();
   },
-  persistAvailability() {
-    const map=Storage.getData(STORAGE_KEYS.STUDY_AVAILABILITY,{});map[this.userId]=this.availability;Storage.saveData(STORAGE_KEYS.STUDY_AVAILABILITY,map);
+  persistAvailability(availability=this.availability) {
+    const stored=Storage.getData(STORAGE_KEYS.STUDY_AVAILABILITY,null),map=stored===null?{}:stored;
+    if(!map||typeof map!=='object'||Array.isArray(map))return false;
+    return Storage.saveData(STORAGE_KEYS.STUDY_AVAILABILITY,{...map,[this.userId]:availability});
   },
   bind() {
     document.getElementById('availabilityForm')?.addEventListener('submit',event=>{
       event.preventDefault();const form=event.currentTarget,data=new FormData(form),days=[...form.querySelectorAll('[name="day"]:checked')].map(input=>Number(input.value));
       const start=String(data.get('startTime')),end=String(data.get('endTime'));
       if(!days.length||this.toMinutes(end)<=this.toMinutes(start)){this.message('Choose at least one study day and an end time later than the start time.','error');return}
-      this.availability={days,startTime:start,endTime:end,maxDailyMinutes:this.clamp(data.get('maxDailyMinutes'),30,600,120),focusMinutes:this.clamp(data.get('focusMinutes'),15,120,40),breakMinutes:this.clamp(data.get('breakMinutes'),0,60,10),commitments:this.commitments};this.persistAvailability();this.message('Your weekly availability has been saved.','success');this.render();
+      const nextAvailability={days,startTime:start,endTime:end,maxDailyMinutes:this.clamp(data.get('maxDailyMinutes'),30,600,120),focusMinutes:this.clamp(data.get('focusMinutes'),15,120,40),breakMinutes:this.clamp(data.get('breakMinutes'),0,60,10),commitments:this.commitments};if(!this.persistAvailability(nextAvailability)){this.message('Your weekly availability could not be saved. Check available browser storage and try again.','error');return}this.availability=nextAvailability;this.commitments=nextAvailability.commitments;this.message('Your weekly availability has been saved.','success');this.render();
     });
     document.getElementById('commitmentForm')?.addEventListener('submit',event=>{
       event.preventDefault();const form=event.currentTarget,data=new FormData(form),start=String(data.get('start')),end=String(data.get('end'));
       if(this.toMinutes(end)<=this.toMinutes(start)){this.message('Commitment end time must be later than its start time.','error');return}
-      this.commitments.push({id:crypto.randomUUID(),title:String(data.get('title')).trim(),day:Number(data.get('day')),start,end});this.availability.commitments=this.commitments;this.persistAvailability();form.reset();this.renderCommitments();this.render();
+      const nextCommitments=[...this.commitments,{id:crypto.randomUUID(),title:String(data.get('title')).trim(),day:Number(data.get('day')),start,end}],nextAvailability={...this.availability,commitments:nextCommitments};if(!this.persistAvailability(nextAvailability)){this.message('The commitment could not be saved. Check available browser storage and try again.','error');return}this.commitments=nextCommitments;this.availability=nextAvailability;form.reset();this.renderCommitments();this.render();
     });
-    document.getElementById('commitmentList')?.addEventListener('click',event=>{const btn=event.target.closest('[data-remove-commitment]');if(!btn)return;this.commitments=this.commitments.filter(item=>item.id!==btn.dataset.removeCommitment);this.availability.commitments=this.commitments;this.persistAvailability();this.renderCommitments();});
+    document.getElementById('commitmentList')?.addEventListener('click',event=>{const btn=event.target.closest('[data-remove-commitment]');if(!btn)return;const nextCommitments=this.commitments.filter(item=>item.id!==btn.dataset.removeCommitment),nextAvailability={...this.availability,commitments:nextCommitments};if(!this.persistAvailability(nextAvailability)){this.message('The commitment could not be removed. Check available browser storage and try again.','error');return}this.commitments=nextCommitments;this.availability=nextAvailability;this.renderCommitments();});
     document.getElementById('examForm')?.addEventListener('submit',event=>{
       event.preventDefault();const form=event.currentTarget,data=new FormData(form),course=Courses.getById(String(data.get('courseId')||'')),examTitle=String(data.get('title')||'').trim(),topic=String(data.get('topic')||'').trim(),date=String(data.get('date')||'');
       if(!course||!topic||!date){this.message('Choose a course, exam date, and revision topic.','error');return}
       const duplicate=this.exams.some(item=>item.examTitle===examTitle&&item.date===date&&item.topic.toLowerCase()===topic.toLowerCase());if(duplicate){this.message('That topic is already on this exam plan.','error');return}
-      this.exams.unshift({id:crypto.randomUUID(),userId:this.userId,examTitle,courseId:course.id,courseName:course.name,date,topic,minutes:this.clamp(data.get('minutes'),15,300,45),confidence:String(data.get('confidence')||'not-started'),createdAt:new Date().toISOString()});Storage.saveUserItems(STORAGE_KEYS.EXAMS,this.exams);form.elements.namedItem('topic').value='';this.render();this.message('Revision topic added to your exam plan.','success');
-      if (!PlannerPage.items.some(item=>item.type==='Exam'&&item.relatedExamTitle===examTitle&&item.date===date)) {
-        PlannerPage.items.unshift({id:crypto.randomUUID(),userId:this.userId,title:`Exam: ${examTitle}`,date,time:'',durationMinutes:0,type:'Exam',courseId:course.id,courseName:course.name,relatedExamTitle:examTitle,notes:'Exam date marker',status:'scheduled'});
-        Storage.saveUserItems(STORAGE_KEYS.PLANNER_EVENTS,PlannerPage.items);PlannerPage.render();
-      }
+      const nextExams=[{id:crypto.randomUUID(),userId:this.userId,examTitle,courseId:course.id,courseName:course.name,date,topic,minutes:this.clamp(data.get('minutes'),15,300,45),confidence:String(data.get('confidence')||'not-started'),createdAt:new Date().toISOString()},...this.exams],needsCalendarEntry=!PlannerPage.items.some(item=>item.type==='Exam'&&item.relatedExamTitle===examTitle&&item.date===date),nextPlannerItems=needsCalendarEntry?[{id:crypto.randomUUID(),userId:this.userId,title:`Exam: ${examTitle}`,date,time:'',durationMinutes:0,type:'Exam',courseId:course.id,courseName:course.name,relatedExamTitle:examTitle,notes:'Exam date marker',status:'scheduled'},...PlannerPage.items]:PlannerPage.items;
+      if(!Storage.saveUserItems(STORAGE_KEYS.EXAMS,nextExams)){this.message('The revision topic could not be saved. Check available browser storage and try again.','error');return}
+      if(needsCalendarEntry&&!Storage.saveUserItems(STORAGE_KEYS.PLANNER_EVENTS,nextPlannerItems)){if(!Storage.saveUserItems(STORAGE_KEYS.EXAMS,this.exams)){this.exams=Storage.getUserItems(STORAGE_KEYS.EXAMS);this.render();this.message('The exam topic was saved, but its planner entry failed and could not be rolled back. Review your exam plan.','error')}else this.message('The exam could not be added to your planner, so the revision topic was not saved. Try again.','error');return}
+      this.exams=nextExams;if(needsCalendarEntry){PlannerPage.items=nextPlannerItems;PlannerPage.render()}form.elements.namedItem('topic').value='';this.render();this.message('Revision topic added to your exam plan.','success');
     });
-    document.getElementById('examTopicList')?.addEventListener('change',event=>{const select=event.target.closest('[data-topic-confidence]');if(!select)return;const topic=this.exams.find(item=>item.id===select.dataset.topicConfidence);if(!topic)return;topic.confidence=select.value;Storage.saveUserItems(STORAGE_KEYS.EXAMS,this.exams);this.render();});
-    document.getElementById('examTopicList')?.addEventListener('click',event=>{const btn=event.target.closest('[data-delete-topic]');if(!btn)return;this.exams=this.exams.filter(item=>item.id!==btn.dataset.deleteTopic);Storage.saveUserItems(STORAGE_KEYS.EXAMS,this.exams);this.render();});
+    document.getElementById('examTopicList')?.addEventListener('change',event=>{const select=event.target.closest('[data-topic-confidence]');if(!select)return;const topic=this.exams.find(item=>item.id===select.dataset.topicConfidence);if(!topic)return;const nextExams=this.exams.map(item=>item.id===topic.id?{...item,confidence:select.value}:item);if(!Storage.saveUserItems(STORAGE_KEYS.EXAMS,nextExams)){select.value=topic.confidence;this.message('Confidence could not be saved. Check available browser storage and try again.','error');return}this.exams=nextExams;this.render();});
+    document.getElementById('examTopicList')?.addEventListener('click',event=>{const btn=event.target.closest('[data-delete-topic]');if(!btn)return;const nextExams=this.exams.filter(item=>item.id!==btn.dataset.deleteTopic);if(!Storage.saveUserItems(STORAGE_KEYS.EXAMS,nextExams)){this.message('The revision topic could not be removed. Check available browser storage and try again.','error');return}this.exams=nextExams;this.render();});
     document.getElementById('generateStudyPlan')?.addEventListener('click',()=>this.generate());
     document.getElementById('plannerList')?.addEventListener('click',event=>{const btn=event.target.closest('[data-start-plan]');if(!btn)return;const item=PlannerPage.items.find(row=>row.id===btn.dataset.startPlan);if(!item)return;const url=new URL('timer.html',location.href);url.searchParams.set('course',item.courseId||'');url.searchParams.set('objective',item.objective||item.title);url.searchParams.set('duration',String(item.durationMinutes||this.availability.focusMinutes));url.searchParams.set('planned',item.id);location.href=url.href;});
   },
   generate() {
     const notice=document.getElementById('planNotice'),old=PlannerPage.items.filter(item=>item.autoGenerated&&item.status!=='completed'&&item.date>=PlannerPage.key(new Date()));
     if(old.length&&!confirm('Replace your existing upcoming suggested sessions? Your manual calendar entries and completed sessions will stay in place.'))return;
-    PlannerPage.items=PlannerPage.items.filter(item=>!old.some(previous=>previous.id===item.id));
+    const baseItems=PlannerPage.items.filter(item=>!old.some(previous=>previous.id===item.id));
     const today=this.startOfDay(new Date()),days=Array.from({length:28},(_,i)=>{const date=new Date(today);date.setDate(date.getDate()+i);return date});
-    const blockers=PlannerPage.items.filter(item=>item.date>=PlannerPage.key(today));
+    const blockers=baseItems.filter(item=>item.date>=PlannerPage.key(today));
     const load=Object.create(null),occupied=Object.create(null);
     blockers.forEach(item=>{const key=item.date;(load[key]||=0);if(item.type==='Study session'&&(item.status==='completed'||!item.autoGenerated))load[key]+=Number(item.actualDurationMinutes||item.durationMinutes||0);if(item.time){(occupied[key]||=[]).push({start:this.toMinutes(item.time),end:this.toMinutes(item.time)+Number(item.durationMinutes||60)})}else if(['Class','Exam','Personal event'].includes(item.type)){(occupied[key]||=[]).push({start:0,end:1440})}});
     Storage.getUserItems(STORAGE_KEYS.SESSIONS).filter(session=>session.status==='completed'&&session.dateStr>=PlannerPage.key(today)&&!blockers.some(item=>item.completedSessionId===session.id)).forEach(session=>{load[session.dateStr]=(load[session.dateStr]||0)+Number(session.durationMinutes||0)});
@@ -82,11 +83,11 @@ const SmartPlanner = {
       if(remaining>0)unscheduled.push({title:candidate.title,remaining,deadline:candidate.deadline,reason:`${remaining} min could not fit before ${candidate.deadline}. Widen your availability or reduce other workload.`});
       if(candidate.kind==='task'&&placed)candidate.reason+=` ${placed} min planned.`;
     }
-    PlannerPage.items=[...generated,...PlannerPage.items];Storage.saveUserItems(STORAGE_KEYS.PLANNER_EVENTS,PlannerPage.items);PlannerPage.render();this.render({unscheduled});
+    const nextPlannerItems=[...generated,...baseItems];if(!Storage.saveUserItems(STORAGE_KEYS.PLANNER_EVENTS,nextPlannerItems)){if(notice){notice.textContent='Suggested sessions could not be saved. Your existing planner entries were preserved.';notice.className='auth-status error'}return}PlannerPage.items=nextPlannerItems;PlannerPage.render();this.render({unscheduled});
     if(notice){notice.textContent=generated.length?`Added ${generated.length} suggested session${generated.length===1?'':'s'} to your calendar. Review or edit them before you begin.${unscheduled.length?` ${unscheduled.length} item${unscheduled.length===1?' remains':'s remain'} unscheduled; see the workload notes above.`:''}`:'No study sessions fit your current availability and deadlines. Adjust your study days or availability window.';notice.className=`auth-status ${generated.length?'success':'error'}`}
   },
   render(options={}) {
-    this.exams=Storage.getUserItems(STORAGE_KEYS.EXAMS);const today=PlannerPage.key(new Date()),weekEnd=this.addDays(new Date(),6),weekKey=PlannerPage.key(weekEnd),events=PlannerPage.items;
+    this.exams=Storage.getUserItems(STORAGE_KEYS.EXAMS);const today=PlannerPage.key(new Date()),weekKey=this.addDays(new Date(),6),events=PlannerPage.items;
     const windowMinutes=Math.max(0,this.toMinutes(this.availability.endTime)-this.toMinutes(this.availability.startTime)),daysThisWeek=Array.from({length:7},(_,index)=>{const date=new Date();date.setDate(date.getDate()+index);return date}),commitmentMinutes=daysThisWeek.reduce((sum,date)=>sum+this.commitments.filter(item=>item.day===date.getDay()).reduce((daySum,item)=>daySum+Math.max(0,this.toMinutes(item.end)-this.toMinutes(item.start)),0),0),weeklyWindow=Math.max(0,daysThisWeek.filter(date=>this.availability.days.includes(date.getDay())).length*windowMinutes-commitmentMinutes);
     const planned=events.filter(item=>item.type==='Study session'&&item.date>=today&&item.date<=weekKey&&item.status!=='completed').reduce((sum,item)=>sum+Number(item.durationMinutes||0),0);
     const completed=Storage.getUserItems(STORAGE_KEYS.SESSIONS).filter(item=>item.status==='completed'&&item.dateStr>=today&&item.dateStr<=weekKey).reduce((sum,item)=>sum+Number(item.durationMinutes||0),0);
