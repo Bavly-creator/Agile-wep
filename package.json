@@ -1,0 +1,10 @@
+{
+  "name": "focuspulse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FocusPulse study workspace. The server lives in server/; these scripts let you run it from this folder.",
+  "scripts": {
+    "postinstall": "npm install --prefix server --no-audit --no-fund",
+    "start": "npm start --prefix server"
+  }
+}

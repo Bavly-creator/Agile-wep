@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FocusPulse — Calm Study Workspace &amp; Academic Planner</title>
+  <meta name="description" content="A calm, editorial academic workspace designed for focused minds. Plan courses, schedule assignments, track study streaks, and run distraction-free focus sessions.">
+  <!-- Anti-Flash Theme Script -->
+  <script>(function(){try{var p=JSON.parse(localStorage.getItem('focuspulse_preferences')||'null');document.documentElement.dataset.theme=p&&p.theme&&p.theme!=='system'?p.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}})();</script>
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/sage-paper.css">
+  <link rel="stylesheet" href="css/landing.css">
+</head>
+<body class="landing-page">
+
+  <!-- ==========================================================================
+       1. Sticky Navbar
+       ========================================================================== -->
+  <header class="landing-header">
+    <div class="landing-nav-container">
+      <a class="landing-brand" href="index.html" aria-label="FocusPulse Home">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span class="brand-name">FocusPulse</span>
+      </a>
+
+      <nav class="landing-nav-links" id="landingNav" aria-label="Main Navigation">
+        <a href="#features" class="nav-anchor">Features</a>
+        <a href="#how-it-works" class="nav-anchor">How It Works</a>
+        <a href="#themes" class="nav-anchor">Themes</a>
+        <a href="login.html" class="nav-anchor nav-signin">Sign In</a>
+        <a href="register.html" class="btn btn-primary nav-cta">Get Started</a>
+      </nav>
+
+      <div class="landing-nav-actions">
+        <!-- Theme toggle button (app.js populates icon and manages theme change) -->
+        <button class="theme-toggle-btn icon-btn" type="button" aria-label="Toggle color theme"></button>
+        <!-- Mobile hamburger toggle button -->
+        <button class="landing-mobile-toggle icon-btn" type="button" aria-label="Toggle navigation menu" aria-controls="landingNav" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==========================================================================
+         2. Hero Section
+         ========================================================================== -->
+    <section class="landing-hero fade-in-section" id="hero" aria-labelledby="heroHeading">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span>Quiet Digital Study Workspace</span>
+          </div>
+          <h1 class="hero-title" id="heroHeading">Make Every Study Session Count.</h1>
+          <p class="hero-paragraph">
+            Your courses, assignments, study planner, and focus timer unified in one calm, editorial workspace. Designed for students who seek deep concentration without visual clutter.
+          </p>
+          <div class="hero-actions">
+            <button id="continueGuest" class="btn btn-primary btn-lg js-guest" type="button">Continue as Guest</button>
+            <a class="btn btn-secondary btn-lg" href="register.html">Create an Account</a>
+          </div>
+          <p class="hero-trust">
+            <span class="hero-trust-badge">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Free
+            </span>
+            <span>·</span>
+            <span>No setup</span>
+            <span>·</span>
+            <span>Works in your browser</span>
+          </p>
+        </div>
+
+        <!-- Dashboard Mockup (Pure HTML & CSS) -->
+        <div class="hero-mock-wrapper">
+          <div class="hero-mock-frame" aria-hidden="true">
+            <div class="mock-window-bar">
+              <div class="mock-window-dots" aria-hidden="true">
+                <span class="mock-dot"></span>
+                <span class="mock-dot"></span>
+                <span class="mock-dot"></span>
+              </div>
+              <span class="mock-window-title">FocusPulse Workspace</span>
+              <span class="mock-pill">Example preview</span>
+            </div>
+
+            <div class="mock-cards-stack">
+              <!-- Today's Plan Card -->
+              <div class="mock-card">
+                <div class="mock-card-header">
+                  <span class="mock-card-label">Today's Plan</span>
+                  <span class="mock-pill">Next Up</span>
+                </div>
+                <h3 class="mock-card-title">Review Organic Chemistry Lecture Notes</h3>
+                <div class="mock-card-meta">
+                  <span>CHEM 204</span>
+                  <span>·</span>
+                  <span>Focus session</span>
+                  <span>·</span>
+                  <span>25 min</span>
+                </div>
+              </div>
+
+              <!-- Upcoming Assignment Card -->
+              <div class="mock-card">
+                <div class="mock-card-header">
+                  <span class="mock-card-label">Upcoming Assignment</span>
+                  <span class="mock-pill priority-high">High Priority</span>
+                </div>
+                <h3 class="mock-card-title">Submit Lab Report: Synthesis &amp; Separation</h3>
+                <div class="mock-card-meta">
+                  <span>Due Tomorrow, 5:00 PM</span>
+                  <span>·</span>
+                  <span>45 min remaining</span>
+                </div>
+              </div>
+
+              <!-- Course Progress Card -->
+              <div class="mock-card">
+                <div class="mock-card-header">
+                  <span class="mock-card-label">Weekly Progress</span>
+                  <span class="mock-pill">68% of Goal</span>
+                </div>
+                <div class="mock-progress-track">
+                  <div class="mock-progress-fill"></div>
+                </div>
+                <div class="mock-card-meta">
+                  <span>4 of 6 scheduled study blocks completed</span>
+                </div>
+              </div>
+
+              <!-- Focus Timer Card -->
+              <div class="mock-card">
+                <div class="mock-card-header">
+                  <span class="mock-card-label">Digital Stopwatch</span>
+                  <div class="mock-timer-badge">
+                    <span class="mock-timer-pulse" aria-hidden="true"></span>
+                    <span>Deep Focus</span>
+                  </div>
+                </div>
+                <div class="mock-timer-row">
+                  <span class="mock-timer-time">24:50</span>
+                  <div class="mock-card-meta">
+                    <span>Pomodoro Interval 1 / 4</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         3. Features Grid
+         ========================================================================== -->
+    <section class="landing-section fade-in-section" id="features" aria-labelledby="featuresHeading">
+      <div class="section-header">
+        <span class="section-eyebrow">Academic Workspace</span>
+        <h2 class="section-title" id="featuresHeading">Everything You Need for Academic Focus</h2>
+        <p class="section-subtitle">
+          Purpose-built tools designed to organize your coursework, structure your study rhythm, and cultivate productive daily habits.
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <!-- Card 1: Courses -->
+        <article class="feature-card">
+          <div class="feature-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </div>
+          <h3 class="feature-title">Courses</h3>
+          <p class="feature-desc">
+            Organize syllabi, credits, assignment schedules, and instructor materials in dedicated course hubs built for clarity.
+          </p>
+        </article>
+
+        <!-- Card 2: Tasks & Assignments -->
+        <article class="feature-card">
+          <div class="feature-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </div>
+          <h3 class="feature-title">Tasks &amp; Assignments</h3>
+          <p class="feature-desc">
+            Track problem sets, lab write-ups, and readings with priority indicators, duration estimates, and explicit deadlines.
+          </p>
+        </article>
+
+        <!-- Card 3: Smart Planner -->
+        <article class="feature-card">
+          <div class="feature-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <h3 class="feature-title">Smart Planner</h3>
+          <p class="feature-desc">
+            Balance academic commitments against your real weekly availability with structured calendar overviews and study blocks.
+          </p>
+        </article>
+
+        <!-- Card 4: Focus Timer -->
+        <article class="feature-card">
+          <div class="feature-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <h3 class="feature-title">Focus Timer</h3>
+          <p class="feature-desc">
+            An editorial digital stopwatch with customizable duration controls, interval presets, break cues, and distraction logging.
+          </p>
+        </article>
+
+        <!-- Card 5: Notes & Journal -->
+        <article class="feature-card">
+          <div class="feature-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </div>
+          <h3 class="feature-title">Notes &amp; Journal</h3>
+          <p class="feature-desc">
+            Capture quick thoughts, pin lecture references, tag ideas, and write daily study reflections to solidify what you learn.
+          </p>
+        </article>
+
+        <!-- Card 6: Progress & Streaks -->
+        <article class="feature-card">
+          <div class="feature-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+              <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+          </div>
+          <h3 class="feature-title">Progress &amp; Streaks</h3>
+          <p class="feature-desc">
+            Visualize your study momentum, completed hours, weekly rhythm, and consistency milestones without artificial stress.
+          </p>
+        </article>
+
+        <!-- Optional 7th Card: Pulse AI Study Assistant (Server Feature) -->
+        <article class="feature-card feature-card-spotlight">
+          <div class="feature-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"></path>
+            </svg>
+          </div>
+          <div class="feature-content">
+            <div class="feature-badge-optional">Needs the server — not available on the static site</div>
+            <h3 class="feature-title">Pulse AI Study Assistant</h3>
+            <p class="feature-desc">
+              Context-aware academic assistant to break down complex syllabi and generate self-test questions. Needs the backend server running and is not active on this static frontend demo.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         4. How It Works
+         ========================================================================== -->
+    <section class="landing-section landing-section-alt fade-in-section" id="how-it-works" aria-labelledby="howItWorksHeading">
+      <div class="section-inner">
+        <div class="section-header">
+          <span class="section-eyebrow">Three-Step Workflow</span>
+          <h2 class="section-title" id="howItWorksHeading">How FocusPulse Works</h2>
+          <p class="section-subtitle">
+            Get started in seconds without tedious onboarding or complex setup rituals.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <!-- Step 1 -->
+          <article class="step-card">
+            <div class="step-number" aria-hidden="true">01</div>
+            <h3 class="step-title">Add your courses</h3>
+            <p class="step-desc">
+              Input your semester subjects, credit weights, and key milestones to establish a structured home for every class.
+            </p>
+          </article>
+
+          <!-- Step 2 -->
+          <article class="step-card">
+            <div class="step-number" aria-hidden="true">02</div>
+            <h3 class="step-title">Plan your week</h3>
+            <p class="step-desc">
+              Map upcoming assignments, lab work, and reading sessions against your actual free hours using the flexible planner.
+            </p>
+          </article>
+
+          <!-- Step 3 -->
+          <article class="step-card">
+            <div class="step-number" aria-hidden="true">03</div>
+            <h3 class="step-title">Focus and track progress</h3>
+            <p class="step-desc">
+              Launch distraction-free timer sessions, capture journal reflections, and watch your academic momentum build naturally.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         5. Themes Section (Light and Dark)
+         ========================================================================== -->
+    <section class="landing-section fade-in-section" id="themes" aria-labelledby="themesHeading">
+      <div class="section-header">
+        <span class="section-eyebrow">Appearance</span>
+        <h2 class="section-title" id="themesHeading">Calm in Light and Dark</h2>
+        <p class="section-subtitle">
+          Toggle between daylight clarity and low-glare nighttime study with the Sage &amp; Paper palette.
+        </p>
+      </div>
+
+      <div class="themes-grid">
+        <!-- Light Theme -->
+        <article class="theme-card">
+          <div class="theme-card-header">
+            <h3 class="theme-name">Light Mode</h3>
+            <span class="theme-badge">Day Study</span>
+          </div>
+          <div class="theme-preview-window preview-light">
+            <div class="theme-preview-bar">
+              <span>Sage &amp; Paper · Light</span>
+              <span>Daylight</span>
+            </div>
+            <div class="theme-preview-card">
+              <strong>Lecture Notes &amp; Course Syllabus</strong>
+              <span>Warm paper surface with deep forest green typography</span>
+            </div>
+          </div>
+          <p class="theme-desc">
+            Warm parchment tones designed to reflect natural reading light without harsh pure white glare.
+          </p>
+        </article>
+
+        <!-- Dark Theme -->
+        <article class="theme-card">
+          <div class="theme-card-header">
+            <h3 class="theme-name">Dark Mode</h3>
+            <span class="theme-badge">Night Study</span>
+          </div>
+          <div class="theme-preview-window preview-dark">
+            <div class="theme-preview-bar">
+              <span>Sage &amp; Paper · Dark</span>
+              <span>Night</span>
+            </div>
+            <div class="theme-preview-card">
+              <strong>Late Night Focus Session</strong>
+              <span>Deep pine surface with legible sage borders and soft text</span>
+            </div>
+          </div>
+          <p class="theme-desc">
+            Deep forest night palette engineered for high contrast and minimal eye fatigue during late study hours.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         6. Call to Action Band
+         ========================================================================== -->
+    <section class="landing-cta-band fade-in-section" aria-labelledby="ctaHeading">
+      <div class="cta-band-inner">
+        <h2 class="cta-title" id="ctaHeading">Ready to Elevate Your Study Rhythm?</h2>
+        <p class="cta-paragraph">
+          Guest data stays on this device. Accounts are completely optional—continue as a guest or create an account if you prefer.
+        </p>
+        <div class="cta-actions">
+          <button class="btn-cta-guest js-guest" type="button">Continue as Guest</button>
+          <a class="btn-cta-account" href="register.html">Create an Account</a>
+        </div>
+        <p class="cta-reassurance">
+          Instant browser access · No setup required · Works in your browser
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==========================================================================
+       7. Footer
+       ========================================================================== -->
+  <footer class="landing-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand-col">
+          <a class="landing-brand" href="index.html">
+            <span class="brand-mark" aria-hidden="true">F</span>
+            <span class="brand-name">FocusPulse</span>
+          </a>
+          <p class="footer-tagline">Designed for focused minds.</p>
+          <p class="footer-subtext">
+            A calm, distraction-free digital companion for university students, researchers, and dedicated learners.
+          </p>
+        </div>
+
+        <div class="footer-links-group">
+          <div class="footer-col">
+            <span class="footer-col-title">Navigation</span>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#themes">Themes</a>
+          </div>
+
+          <div class="footer-col">
+            <span class="footer-col-title">Workspace</span>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="tasks.html">Tasks &amp; Assignments</a>
+            <a href="planner.html">Study Planner</a>
+            <a href="timer.html">Focus Timer</a>
+            <a href="notes.html">Notes &amp; Journal</a>
+          </div>
+
+          <div class="footer-col">
+            <span class="footer-col-title">Account</span>
+            <a href="login.html">Sign In</a>
+            <a href="register.html">Create an Account</a>
+            <a href="reset-password.html">Reset Password</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p class="footer-guest-note">
+          Guest data stays on this device and does not sync automatically. It may be lost if browser data is cleared. You can create an account whenever you are ready.
+        </p>
+        <div class="footer-copy-row">
+          <span>&copy; FocusPulse. Crafted for student concentration.</span>
+          <span>Calm · Editorial · Sage &amp; Paper</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/storage.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Wire all "Continue as Guest" buttons
+    document.querySelectorAll('.js-guest').forEach(btn => {
+      btn.addEventListener('click', () => Auth.startGuestSession());
+    });
+
+    // Mobile navigation menu toggle
+    const mobileToggle = document.querySelector('.landing-mobile-toggle');
+    const navMenu = document.querySelector('.landing-nav-links');
+    if (mobileToggle && navMenu) {
+      mobileToggle.addEventListener('click', () => {
+        const isOpen = navMenu.classList.toggle('nav-open');
+        mobileToggle.setAttribute('aria-expanded', String(isOpen));
+      });
+      // Close mobile menu when an anchor link is clicked
+      navMenu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          navMenu.classList.remove('nav-open');
+          mobileToggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
+    // Scroll fade-in with IntersectionObserver (disabled under prefers-reduced-motion)
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fadeSections = document.querySelectorAll('.fade-in-section');
+
+    if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+
+      fadeSections.forEach(section => observer.observe(section));
+    } else {
+      fadeSections.forEach(section => section.classList.add('is-visible'));
+    }
+  </script>
+</body>
+</html>

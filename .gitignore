@@ -1,0 +1,4 @@
+# Server secrets and data: never commit or publish these
+server/.env
+server/data/
+server/node_modules/
