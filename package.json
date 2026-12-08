@@ -5,6 +5,19 @@
   "description": "FocusPulse study workspace. The server lives in server/; these scripts let you run it from this folder.",
   "scripts": {
     "postinstall": "npm install --prefix server --no-audit --no-fund",
-    "start": "npm start --prefix server"
+    "start": "npm start --prefix server",
+    "lint": "eslint .",
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "test:bdd": "cucumber-js"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^11.0.0",
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "jsdom": "^24.0.0"
   }
 }

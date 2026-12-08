@@ -104,3 +104,6 @@ const Streaks = {
 
 // Expose on window: other scripts check window.Streaks, and a top-level const is never a window property.
 window.Streaks = Streaks;
+
+// Allow unit tests (Node/Jest) to import this module; browsers ignore this.
+if (typeof module !== "undefined" && module.exports) { module.exports = Streaks; }

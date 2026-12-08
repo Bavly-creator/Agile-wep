@@ -358,3 +358,6 @@ const Utils = {
 
 // Expose on window: other scripts check window.Utils, and a top-level const is never a window property.
 window.Utils = Utils;
+
+// Allow unit tests (Node/Jest) to import this module; browsers ignore this.
+if (typeof module !== "undefined" && module.exports) { module.exports = Utils; }

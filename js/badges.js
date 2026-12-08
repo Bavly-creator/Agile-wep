@@ -90,3 +90,6 @@ const Badges = {
 
 // Expose on window: other scripts check window.Badges, and a top-level const is never a window property.
 window.Badges = Badges;
+
+// Allow unit tests (Node/Jest) to import this module; browsers ignore this.
+if (typeof module !== "undefined" && module.exports) { module.exports = Badges; }
